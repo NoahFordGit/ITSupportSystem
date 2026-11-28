@@ -1,6 +1,11 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using ITSupportSystem.Core.Constants;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.RequireAdmin, p => p.RequireRole(Roles.Admin))
+    .AddPolicy(Policies.RequireStaffOrAdmin, p => p.RequireRole(Roles.Admin, Roles.Staff));
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

@@ -52,14 +52,13 @@ function addTicketRow(t) {
         ? `<a href="/Tickets/Details/${t.ticketId}">${escapeHtml(t.title)}</a>`
         : escapeHtml(t.title);
     row.innerHTML = `
-        <td>${t.ticketId}</td>
         <td class="ticket-title">${titleCell}</td>
         <td class="ticket-priority">${escapeHtml(pretty(t.priority))}</td>
         <td class="ticket-status">${escapeHtml(pretty(t.status))}</td>
         <td class="ticket-created">${new Date(t.createdAt).toLocaleString()}</td>
         <td class="text-end">
-            ${(CAN_SEE_ALL || t.userId === CURRENT_USER) ? `<button type="button" class="btn btn-sm btn-warning edit-btn" data-id="${t.ticketId}">Edit</button>` : ""}
-            ${deleteDialog ? `<button type="button" class="btn btn-sm btn-danger delete-btn" data-id="${t.ticketId}">Delete</button>` : ""}
+            ${(CAN_SEE_ALL || t.userId === CURRENT_USER) ? `<button type="button" class="btn btn-sm btn-outline-secondary edit-btn" data-id="${t.ticketId}">Edit</button>` : ""}
+            ${deleteDialog ? `<button type="button" class="btn btn-sm btn-outline-danger delete-btn" data-id="${t.ticketId}">Delete</button>` : ""}
         </td>`;
     tbody.appendChild(row);
 } // End function

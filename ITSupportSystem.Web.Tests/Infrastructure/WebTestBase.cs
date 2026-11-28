@@ -115,12 +115,16 @@ public abstract partial class WebTestBase : IDisposable
     }
 
     /// <summary>Logs in through the real form so the client holds an auth cookie.</summary>
-    protected async Task LogInAsync()
+    protected async Task LogInAsync(UserResponse? user = null)
     {
-        ApiAcceptsLogin();
+        ApiAcceptsLogin(user);
         var response = await PostFormAsync("/Account/Login", LoginForm());
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     }
+
+    /// <summary>Logs in as the sample user with the given role ("User", "Staff" or "Admin").</summary>
+    protected Task LogInAsAsync(string role) =>
+        LogInAsync(SampleUser() with { Role = role });
 
     // ---------- Reading responses ----------
 
