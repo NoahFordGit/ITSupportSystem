@@ -33,6 +33,7 @@ builder.Services.AddScoped<ILogRepository, LogRepository>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+// CORS setup
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("TicketWebPolicy", policy =>
@@ -52,6 +53,7 @@ using (var scope = app.Services.CreateScope())
 {
     await IdentitySeeder.SeedRolesAsync(scope.ServiceProvider);
     await IdentitySeeder.SeedAdminAsync(scope.ServiceProvider);
+    await IdentitySeeder.SeedStaffAsync(scope.ServiceProvider);
 }
 
 // Configure the HTTP request pipeline.
