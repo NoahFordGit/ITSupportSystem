@@ -6,13 +6,46 @@ namespace ITSupportSystem.Web.Tests.Controllers;
 /// <summary>GET requests: do the pages render, and with the right pieces?</summary>
 public class PageTests : WebTestBase
 {
+    [Fact]
+    public async Task LoginPage_Renders_WithoutLoggingIn()
+    {
+        var response = await Client.GetAsync("/Account/Login");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task ErrorPage_Renders_WithoutLoggingIn()
+    {
+        // [AllowAnonymous] on HomeController.Error, so a logged-out user still sees it
+        var response = await Client.GetAsync("/Home/Error");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    // [Authorize] on HomeController, TicketController and AdminController
     [Theory]
     [InlineData("/")]
     [InlineData("/Home/Privacy")]
-    [InlineData("/Account/Login")]
     [InlineData("/Ticket")]
-    public async Task Page_Renders(string url)
+    [InlineData("/Admin/Users")]
+    public async Task ProtectedPage_RedirectsToLogin_WhenLoggedOut(string url)
     {
+        var response = await Client.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith("/Account/Login", response.Headers.Location?.PathAndQuery);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/Home/Privacy")]
+    [InlineData("/Ticket")]
+    public async Task ProtectedPage_Renders_WhenLoggedIn(string url)
+    {
+        await LogInAsync();
+
         var response = await Client.GetAsync(url);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -100,6 +133,11 @@ public class PageTests : WebTestBase
     [InlineData("/css/theme.css")]
     [InlineData("/css/auth.css")]
     [InlineData("/js/auth.js")]
+    [InlineData("/css/site.css")]
+    [InlineData("/js/Ticket/ticket.js")]
+    [InlineData("/js/Ticket/TicketRepository.js")]
+    [InlineData("/js/Admin/admin-users.js")]
+    [InlineData("/js/Admin/UserRepository.js")]
     public async Task StaticFile_IsServed(string url)
     {
         var response = await Client.GetAsync(url);
