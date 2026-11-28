@@ -58,7 +58,30 @@ public static class IdentitySeeder
                 "Failed to assign Admin role: " +
                 string.Join(", ", roleResult.Errors.Select(e => e.Description)));
         }
+    }     
+
+    public static async Task SeedStaffAsync(IServiceProvider services)
+    {
+        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+        
+        var existing = await userManager.FindByNameAsync("staff@test.com");
+        if (existing is not null) return;
+
+        var staff = new ApplicationUser
+        {
+            UserName = "staff@test.com",
+            Email = "staff@test.com",
+            FirstName = "Test",
+            LastName = "Staff"
+        };
+
+        var result = await userManager.CreateAsync(staff, "Staff123!");
+        if (result.Succeeded)
+        {
+            await userManager.AddToRoleAsync(staff, Roles.Staff);
+        }
     }
+
 
     // Fail at startup with a clear message instead of silently running without an admin.
     private static string GetRequiredSetting(IConfigurationSection section, string key)
