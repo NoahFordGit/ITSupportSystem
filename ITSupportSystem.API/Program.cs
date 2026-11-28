@@ -33,6 +33,18 @@ builder.Services.AddScoped<ILogRepository, LogRepository>();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("TicketWebPolicy", policy =>
+    {
+        policy.WithOrigins("http://localhost:5086")
+            .WithExposedHeaders("Access-Control-Allow-Headers")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
 var app = builder.Build();
 
 // Seed data
@@ -49,6 +61,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("TicketWebPolicy");
 
 app.UseAuthentication();
 
