@@ -3,7 +3,8 @@ import { TicketRepository } from "./TicketRepository.js";
 // The API's address comes from appsettings.json ("API:BaseUrl"), through the
 // controller and the view's data-api-base attribute.
 const app = document.querySelector("#ticketApp");
-const repo = new TicketRepository(app.dataset.apiBase);
+const TOKEN = app.dataset.apiToken;
+const repo = new TicketRepository(app.dataset.apiBase, TOKEN);
 
 // Role logic
 const CAN_SEE_ALL  = app.dataset.canSeeAll === "true";

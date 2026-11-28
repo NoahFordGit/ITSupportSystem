@@ -12,8 +12,9 @@
 
 <!-- data-api-base comes from appsettings.json "API:BaseUrl", via the controller's ViewData. -->
 <div id="ticketApp" data-api-base="@ViewData["ApiBaseAddress"]"
-     data-can-see-all="@canSeeAll.ToString().ToLower()"
-     data-current-user-id="@currentUserId">
+        data-api-token="@User.FindFirst("access_token")?.Value"
+        data-can-see-all="@canSeeAll.ToString().ToLower()"
+        data-current-user-id="@currentUserId">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1>Tickets</h1>
         <button id="openCreateBtn" type="button" class="btn btn-primary">New Ticket</button>

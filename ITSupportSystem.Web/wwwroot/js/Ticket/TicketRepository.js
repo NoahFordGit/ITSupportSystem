@@ -1,13 +1,18 @@
 export class TicketRepository {
     #baseAddress
+    #token
 
-    constructor(baseAddress) {
+    constructor(baseAddress, token = "") {
         this.#baseAddress = baseAddress.replace(/\/+$/, "");
+        this.#token = token;
     } // End constructor
 
     async #send(path = "", options = {}) {
         const response = await fetch(`${this.#baseAddress}${path}`, {
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                ...(this.#token && { "Authorization": `Bearer ${this.#token}` })
+            },
             ...options
         });
         if (!response.ok) {
@@ -18,8 +23,6 @@ export class TicketRepository {
         if (response.status === 204) return null;
         return response.json();
     } // End async
-
-    // CRUD logic here
 
     // Read all method 
     readAll() {
