@@ -37,9 +37,9 @@ async function loadTickets() {
 
 // Helper functions
 
-function canAccess(ticket) {
-    return CAN_SEE_ALL || ticket.userId === CURRENT_USER;
-} // End function
+// function canAccess(ticket) {
+//     return CAN_SEE_ALL || ticket.userId === CURRENT_USER;
+// } // End function
 
 function pretty(value) {
     return String(value).replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -58,7 +58,7 @@ function addTicketRow(t) {
         <td class="ticket-status">${escapeHtml(pretty(t.status))}</td>
         <td class="ticket-created">${new Date(t.createdAt).toLocaleString()}</td>
         <td class="text-end">
-            ${canAccess(t) ? `<button type="button" class="btn btn-sm btn-warning edit-btn" data-id="${t.ticketId}">Edit</button>` : ""}
+            ${(CAN_SEE_ALL || t.userId === CURRENT_USER) ? `<button type="button" class="btn btn-sm btn-warning edit-btn" data-id="${t.ticketId}">Edit</button>` : ""}
             ${deleteDialog ? `<button type="button" class="btn btn-sm btn-danger delete-btn" data-id="${t.ticketId}">Delete</button>` : ""}
         </td>`;
     tbody.appendChild(row);
