@@ -1,8 +1,22 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@using ITSupportSystem.Core.Constants
+@{
+    ViewData["Title"] = "Home";
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var canSeeAll = isAdmin || User.IsInRole(Roles.Staff);
 }
-
-<div class="text-center">
-    <h1 class="display-4">Resolve.</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div id="home"
+    data-api-base="@ViewData["ApiBaseAddress"]"
+    data-api-token="@ViewData["ApiToken"]"
+    data-current-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
+    <div class="text-center">
+        <h1 class="display-4">Welcome back, @User.Identity!.Name</h1>
+        @if (canSeeAll)
+        {
+            <p class="subtitle">Here's the current support queue.</p>
+        }
+        else
+        {
+            <p class="subtitle">Here's where your tickets stand.</p>
+        }
+    </div>
 </div>
