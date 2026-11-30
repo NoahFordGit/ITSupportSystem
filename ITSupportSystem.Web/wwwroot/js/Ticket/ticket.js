@@ -44,6 +44,14 @@ function pretty(value) {
     return String(value).replace(/([a-z])([A-Z])/g, "$1 $2");
 } // End function
 
+function setPriorityPill(cell, priority) {
+    cell.innerHTML = "";
+    const pill = document.createElement("span");
+    pill.className = `pill priority-${String(priority).toLowerCase()}`;
+    pill.textContent = pretty(priority);
+    cell.appendChild(pill);
+} 
+
 function addTicketRow(t) {
     const row = document.createElement("tr");
     row.dataset.id = t.ticketId;
@@ -53,7 +61,7 @@ function addTicketRow(t) {
         : `${t.createdAt}Z`;
     row.innerHTML = `
         <td class="ticket-title"></td>
-        <td class="ticket-priority">${escapeHtml(pretty(t.priority))}</td>
+        <td class="ticket-priority"></td>
         <td class="ticket-status">${escapeHtml(pretty(t.status))}</td>
         <td class="ticket-created">${new Date(createdAt).toLocaleString()}</td>
         <td class="text-end">
@@ -64,6 +72,7 @@ function addTicketRow(t) {
     const link = document.createElement("a");
     link.href = `${app.dataset.detailsUrl}/${encodeURIComponent(t.ticketId)}`;
     link.textContent = t.title;
+    setPriorityPill(row.querySelector(".ticket-priority"), t.priority);
     row.querySelector(".ticket-title").appendChild(link);
     tbody.appendChild(row);
 } // End function
@@ -73,7 +82,7 @@ function updateTicketRow(id, values) {
     if (!row) return;
     // Update the title text inside the existing link.
     row.querySelector(".ticket-title a").textContent = values.Title;
-    row.querySelector(".ticket-priority").textContent = pretty(values.Priority);
+    setPriorityPill(row.querySelector(".ticket-priority"), values.Priority);
     if (values.Status) row.querySelector(".ticket-status").textContent = pretty(values.Status);
 } // End function
 

@@ -15,23 +15,41 @@
      data-current-user-id="@User.FindFirstValue(ClaimTypes.NameIdentifier)"
      data-can-delete="@isAdmin.ToString().ToLowerInvariant()"
      data-login-url="@Url.Action("Login", "Account")">
-    <a asp-controller="Ticket" asp-action="Index">Back to tickets</a>
     <p id="ticketLoading" class="mt-3" role="status">Loading ticket…</p>
     <p id="ticketError" class="alert alert-danger mt-3" role="alert" hidden></p>
 
     <!-- Show the ticket content after the API returns it. -->
     <div id="ticketContent" class="mt-3" hidden>
-        <header class="mb-4">
-            <p class="text-body-secondary mb-1">Ticket #@Model</p>
-            <h1 id="ticketTitle" class="text-break"></h1>
+        <header class="mb-4 d-flex align-items-baseline gap-3">
+            <h1 id="ticketTitle" class="text-break mb-0"></h1>
+            <span class="text-body-secondary">Ticket #@Model</span>
         </header>
 
         <div class="row g-4">
-            <div class="col-lg-7">
+            <div class="col-lg-7 d-flex flex-column">
                 <section class="card mb-4" aria-labelledby="ticketOverviewHeading">
                     <div class="card-body">
-                        <h2 id="ticketOverviewHeading" class="h5">Overview</h2>
-                        <p id="ticketDescription" class="text-break" style="white-space: pre-wrap"></p>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <h2 id="ticketOverviewHeading" class="h5 mb-0">Overview</h2>
+                            <div class="d-flex align-items-center gap-2">
+                                <!-- Status: PUT api/tickets/{id}/status - Staff and Admin only -->
+                                @if (canManage)
+                                {
+                                    <form id="ticketStatusForm" class="d-flex align-items-center gap-2">
+                                        <label for="editTicketStatus" class="visually-hidden">Change status</label>
+                                        <select id="editTicketStatus" name="status" class="form-select form-select-sm w-auto" required>
+                                            @foreach (var status in Enum.GetValues<Status>())
+                                            {
+                                                <option value="@status">@(status == Status.InProgress ? "In Progress" : status.ToString())</option>
+                                            }
+                                        </select>
+                                        <button class="btn btn-sm status-btn" type="submit">Update status</button>
+                                    </form>
+                                }
+                                <button id="openEditBtn" type="button" class="btn btn-sm btn-outline-secondary edit-btn">Edit</button>
+                            </div>
+                        </div>
+                        <p id="ticketDescription" class="text-break border-top pt-3" style="white-space: pre-wrap"></p>
                         <dl class="row mb-0">
                             <dt class="col-sm-4">Priority</dt>
                             <dd class="col-sm-8" id="ticketPriority"></dd>
@@ -42,46 +60,12 @@
                             <dt class="col-sm-4">Last updated</dt>
                             <dd class="col-sm-8" id="ticketUpdated"></dd>
                         </dl>
-                        <!-- Edit: PUT api/tickets/{id} -->
-                        <details class="mt-3">
-                            <summary>Edit ticket</summary>
-                            <form id="ticketEditForm" class="mt-3">
-                                <label for="editTicketTitle" class="form-label">Title</label>
-                                <input id="editTicketTitle" name="title" class="form-control mb-3" maxlength="256" required>
-                                <label for="editTicketDescription" class="form-label">Description</label>
-                                <textarea id="editTicketDescription" name="description" class="form-control mb-3" rows="3" maxlength="256" required></textarea>
-                                <label for="editTicketPriority" class="form-label">Priority</label>
-                                <select id="editTicketPriority" name="priority" class="form-select mb-3" required>
-                                    @foreach (var priority in Enum.GetNames<Priority>())
-                                    {
-                                        <option value="@priority">@priority</option>
-                                    }
-                                </select>
-                                <button class="btn btn-primary" type="submit">Save ticket</button>
-                            </form>
-                        </details>
-                        <!-- Status: PUT api/tickets/{id}/status - Staff and Admin only -->
-                        @if (canManage)
-                        {
-                            <form id="ticketStatusForm" class="mt-4 border-top pt-3">
-                                <label for="editTicketStatus" class="form-label">Change status</label>
-                                <div class="d-flex flex-wrap gap-2 align-items-center">
-                                    <select id="editTicketStatus" name="status" class="form-select w-auto" required>
-                                        @foreach (var status in Enum.GetValues<Status>())
-                                        {
-                                            <option value="@status">@(status == Status.InProgress ? "In Progress" : status.ToString())</option>
-                                        }
-                                    </select>
-                                    <button class="btn btn-outline-primary" type="submit">Update status</button>
-                                </div>
-                            </form>
-                        }
                         <p id="ticketSaveMessage" class="mt-3 mb-0" role="status" aria-live="polite" hidden></p>
                     </div>
                 </section>
 
                 <!-- Comments: Load entries for this ticket and reuse the form for adding or editing. -->
-                <section id="ticketComments" class="card mb-4" aria-labelledby="ticketCommentsHeading">
+                <section id="ticketComments" class="card mb-0 flex-grow-1" aria-labelledby="ticketCommentsHeading">
                     <div class="card-body">
                         <h2 id="ticketCommentsHeading" class="h5">Comments</h2>
                         <p data-message class="text-body-secondary" role="status">Loading comments…</p>
@@ -91,8 +75,37 @@
                             <label for="commentContent" class="form-label">Comment</label>
                             <textarea id="commentContent" name="content" class="form-control mb-3" rows="3" maxlength="256" required></textarea>
                             <button class="btn btn-primary" type="submit">Add comment</button>
-                            <button class="btn btn-secondary" type="button" data-cancel hidden>Cancel</button>
                         </form>
+
+                        <!-- Edit comment: PUT api/comments/{id} -->
+                        <dialog data-edit-dialog aria-labelledby="editCommentTitle">
+                            <form data-edit-form>
+                                <h2 id="editCommentTitle" class="h4 mb-3">Edit Comment</h2>
+                                <p class="dialog-error alert alert-danger" role="alert" hidden></p>
+                                <div class="mb-3">
+                                    <label for="editCommentContent" class="form-label">Comment</label>
+                                    <textarea id="editCommentContent" name="content" class="form-control" rows="4" maxlength="256" required autofocus></textarea>
+                                </div>
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" class="btn btn-secondary close-btn">Cancel</button>
+                                    <button type="submit" class="btn btn-success">Save</button>
+                                </div>
+                            </form>
+                        </dialog>
+
+                        <!-- Delete comment: DELETE api/comments/{id} -->
+                        <dialog data-delete-dialog aria-labelledby="deleteCommentTitle">
+                            <form data-delete-form>
+                                <h2 id="deleteCommentTitle" class="h4 mb-3">Delete Comment</h2>
+                                <p class="dialog-error alert alert-danger" role="alert" hidden></p>
+                                <p>Are you sure you want to delete this comment?</p>
+                                <p data-delete-preview class="text-body-secondary text-break" style="white-space: pre-wrap"></p>
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" class="btn btn-secondary close-btn" autofocus>Cancel</button>
+                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                </div>
+                            </form>
+                        </dialog>
                     </div>
                 </section>
             </div>
@@ -101,7 +114,7 @@
             @if (canManage)
             {
                 <div class="col-lg-5">
-                    <section id="ticketLogs" class="card mb-4" aria-labelledby="ticketLogsHeading">
+                    <section id="ticketLogs" class="card mb-0" aria-labelledby="ticketLogsHeading">
                         <div class="card-body">
                             <h2 id="ticketLogsHeading" class="h5">Logs</h2>
                             <p data-message class="text-body-secondary" role="status">Loading logs…</p>
@@ -112,14 +125,76 @@
                                 <label for="logDescription" class="form-label">Description</label>
                                 <textarea id="logDescription" name="description" class="form-control mb-3" rows="3" maxlength="256" required></textarea>
                                 <button class="btn btn-primary" type="submit">Add log</button>
-                                <button class="btn btn-secondary" type="button" data-cancel hidden>Cancel</button>
                             </form>
+
+                            <!-- Edit log: PUT api/logs/{id} -->
+                            <dialog data-edit-dialog aria-labelledby="editLogTitle">
+                                <form data-edit-form>
+                                    <h2 id="editLogTitle" class="h4 mb-3">Edit Log</h2>
+                                    <p class="dialog-error alert alert-danger" role="alert" hidden></p>
+                                    <div class="mb-2">
+                                        <label for="editLogAction" class="form-label">Action</label>
+                                        <input id="editLogAction" name="logAction" class="form-control" maxlength="256" required autofocus>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="editLogDescription" class="form-label">Description</label>
+                                        <textarea id="editLogDescription" name="description" class="form-control" rows="4" maxlength="256" required></textarea>
+                                    </div>
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <button type="button" class="btn btn-secondary close-btn">Cancel</button>
+                                        <button type="submit" class="btn btn-success">Save</button>
+                                    </div>
+                                </form>
+                            </dialog>
+
+                            <!-- Delete log: DELETE api/logs/{id} -->
+                            <dialog data-delete-dialog aria-labelledby="deleteLogTitle">
+                                <form data-delete-form>
+                                    <h2 id="deleteLogTitle" class="h4 mb-3">Delete Log</h2>
+                                    <p class="dialog-error alert alert-danger" role="alert" hidden></p>
+                                    <p>Are you sure you want to delete this log?</p>
+                                    <p data-delete-preview class="text-body-secondary text-break" style="white-space: pre-wrap"></p>
+                                    <div class="d-flex justify-content-end gap-2">
+                                        <button type="button" class="btn btn-secondary close-btn" autofocus>Cancel</button>
+                                        <button type="submit" class="btn btn-danger">Delete</button>
+                                    </div>
+                                </form>
+                            </dialog>
                         </div>
                     </section>
                 </div>
             }
         </div>
     </div>
+
+    <!-- Edit: PUT api/tickets/{id} -->
+    <dialog id="editDialog" aria-labelledby="editTitle">
+        <form id="ticketEditForm">
+            <h2 id="editTitle" class="h4 mb-3">Edit Ticket</h2>
+            <p class="dialog-error alert alert-danger" role="alert" hidden></p>
+            <div class="mb-2">
+                <label for="editTicketTitle" class="form-label">Title</label>
+                <input id="editTicketTitle" name="title" class="form-control" maxlength="256" required autofocus>
+            </div>
+            <div class="mb-2">
+                <label for="editTicketDescription" class="form-label">Description</label>
+                <textarea id="editTicketDescription" name="description" class="form-control" rows="4" maxlength="256" required></textarea>
+            </div>
+            <div class="mb-3">
+                <label for="editTicketPriority" class="form-label">Priority</label>
+                <select id="editTicketPriority" name="priority" class="form-select" required>
+                    @foreach (var priority in Enum.GetNames<Priority>())
+                    {
+                        <option value="@priority">@priority</option>
+                    }
+                </select>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-secondary close-btn">Cancel</button>
+                <button type="submit" class="btn btn-success">Save</button>
+            </div>
+        </form>
+    </dialog>
 </div>
 
 @section Scripts {

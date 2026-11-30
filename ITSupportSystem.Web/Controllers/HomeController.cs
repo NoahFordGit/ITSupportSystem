@@ -6,10 +6,13 @@ using Microsoft.AspNetCore.Authorization;
 namespace ITSupportSystem.Web.Controllers;
 
 [Authorize]
-public class HomeController : Controller
+public class HomeController(IConfiguration config) : Controller
 {
+    private readonly IConfiguration _config = config;
+
     public IActionResult Index()
     {
+        ViewData["ApiBaseAddress"] = _config["API:BaseUrl"];
         return View();
     }
 
