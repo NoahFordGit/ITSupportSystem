@@ -13,8 +13,9 @@ public record CommentResponse
     // Ticket field
     public int TicketId {get; set;}
 
-    // User field
+    // User ID for ownership checks and display name for the comment list.
     public string UserId {get; set;} = string.Empty;
+    public string? AuthorName { get; set; }
 
     public static CommentResponse FromComment(Comment comment) => new()
     {
@@ -22,7 +23,8 @@ public record CommentResponse
         Content = comment.Content,
         CreatedOn = comment.CreatedOn,
         TicketId = comment.TicketId,
-        UserId = comment.UserId
+        UserId = comment.UserId,
+        AuthorName = comment.User?.DisplayName
     }; // End static
 
 } // End record

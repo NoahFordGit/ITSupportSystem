@@ -21,6 +21,7 @@ public class TicketController : Controller
         return View();
     } // End method
 
+    // Show the details page for one ticket. The API checks access when the page loads it.
     public IActionResult Details(int id)
     {
         if (id <= 0)
@@ -28,6 +29,6 @@ public class TicketController : Controller
 
         ViewData["ApiBaseAddress"] = _config["Api:BaseUrl"];
         return View(id);
-    } //End method
+    } // End method
 
 } // End method

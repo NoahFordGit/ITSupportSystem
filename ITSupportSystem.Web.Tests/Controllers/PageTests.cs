@@ -146,6 +146,8 @@ public class PageTests : WebTestBase
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    // ---------- Ticket Details ----------
+
     [Fact]
     public async Task TicketDetails_RequiresSignIn()
     {
@@ -177,12 +179,16 @@ public class PageTests : WebTestBase
         var html = await Client.GetStringAsync("/Ticket/Details/42");
 
         Assert.Contains("id=\"ticketEditForm\"", html);
+        Assert.Contains("id=\"ticketComments\"", html);
+        // The view exposes status to Staff and Admin and comment deletion to Admin only.
         Assert.Equal(canManage, html.Contains("id=\"ticketStatusForm\""));
+        Assert.Contains($"data-can-delete=\"{(role == Roles.Admin).ToString().ToLowerInvariant()}\"", html);
     }
 
     [Fact]
     public async Task TicketList_ExposesDetailsRouteForTicketLinks()
     {
+        // The ticket index is protected by the controller's authorization attribute.
         await LogInAsync();
 
         var html = await Client.GetStringAsync("/Ticket");

@@ -47,6 +47,7 @@ function pretty(value) {
 function addTicketRow(t) {
     const row = document.createElement("tr");
     row.dataset.id = t.ticketId;
+    // SQLite can return a UTC timestamp without its timezone suffix.
     const createdAt = /(?:Z|[+-]\d{2}:\d{2})$/i.test(t.createdAt)
         ? t.createdAt
         : `${t.createdAt}Z`;
@@ -59,6 +60,7 @@ function addTicketRow(t) {
             ${(CAN_SEE_ALL || t.userId === CURRENT_USER) ? `<button type="button" class="btn btn-sm btn-outline-secondary edit-btn" data-id="${t.ticketId}">Edit</button>` : ""}
             ${deleteDialog ? `<button type="button" class="btn btn-sm btn-outline-danger delete-btn" data-id="${t.ticketId}">Delete</button>` : ""}
         </td>`;
+    // Link the title to the ticket details page.
     const link = document.createElement("a");
     link.href = `${app.dataset.detailsUrl}/${encodeURIComponent(t.ticketId)}`;
     link.textContent = t.title;
@@ -69,6 +71,7 @@ function addTicketRow(t) {
 function updateTicketRow(id, values) {
     const row = tbody.querySelector(`tr[data-id="${CSS.escape(String(id))}"]`);
     if (!row) return;
+    // Update the title text inside the existing link.
     row.querySelector(".ticket-title a").textContent = values.Title;
     row.querySelector(".ticket-priority").textContent = pretty(values.Priority);
     if (values.Status) row.querySelector(".ticket-status").textContent = pretty(values.Status);

@@ -1,19 +1,25 @@
+@using System.Security.Claims
 @using ITSupportSystem.Core.Constants
 @using ITSupportSystem.Core.Entities
 @model int
 @{
     ViewData["Title"] = "Ticket Details";
+    // Staff and Admin can change status. Only Admin can delete comments.
     var isAdmin = User.IsInRole(Roles.Admin);
     var canManage = isAdmin || User.IsInRole(Roles.Staff);
 }
 
+<!-- The details script uses these values to load the ticket and show the appropriate controls. -->
 <div id="ticketDetails" data-ticket-id="@Model" data-api-base="@ViewData["ApiBaseAddress"]"
      data-api-token="@User.FindFirst("access_token")?.Value"
+     data-current-user-id="@User.FindFirstValue(ClaimTypes.NameIdentifier)"
+     data-can-delete="@isAdmin.ToString().ToLowerInvariant()"
      data-login-url="@Url.Action("Login", "Account")">
     <a asp-controller="Ticket" asp-action="Index">Back to tickets</a>
     <p id="ticketLoading" class="mt-3" role="status">Loading ticket…</p>
     <p id="ticketError" class="alert alert-danger mt-3" role="alert" hidden></p>
 
+    <!-- Show the ticket content after the API returns it. -->
     <div id="ticketContent" class="mt-3" hidden>
         <header class="mb-4">
             <p class="text-body-secondary mb-1">Ticket #@Model</p>
@@ -36,6 +42,7 @@
                             <dt class="col-sm-4">Last updated</dt>
                             <dd class="col-sm-8" id="ticketUpdated"></dd>
                         </dl>
+                        <!-- Edit: PUT api/tickets/{id} -->
                         <details class="mt-3">
                             <summary>Edit ticket</summary>
                             <form id="ticketEditForm" class="mt-3">
@@ -53,6 +60,7 @@
                                 <button class="btn btn-primary" type="submit">Save ticket</button>
                             </form>
                         </details>
+                        <!-- Status: PUT api/tickets/{id}/status - Staff and Admin only -->
                         @if (canManage)
                         {
                             <form id="ticketStatusForm" class="mt-4 border-top pt-3">
@@ -69,6 +77,22 @@
                             </form>
                         }
                         <p id="ticketSaveMessage" class="mt-3 mb-0" role="status" aria-live="polite" hidden></p>
+                    </div>
+                </section>
+
+                <!-- Comments: Load entries for this ticket and reuse the form for adding or editing. -->
+                <section id="ticketComments" class="card mb-4" aria-labelledby="ticketCommentsHeading">
+                    <div class="card-body">
+                        <h2 id="ticketCommentsHeading" class="h5">Comments</h2>
+                        <p data-message class="text-body-secondary" role="status">Loading comments…</p>
+                        <ul data-entries class="list-unstyled mb-3"></ul>
+                        <p id="commentsClosed" class="text-body-secondary mb-0" hidden>New comments are available while the ticket is open.</p>
+                        <form data-entry-form hidden>
+                            <label for="commentContent" class="form-label">Comment</label>
+                            <textarea id="commentContent" name="content" class="form-control mb-3" rows="3" maxlength="256" required></textarea>
+                            <button class="btn btn-primary" type="submit">Add comment</button>
+                            <button class="btn btn-secondary" type="button" data-cancel hidden>Cancel</button>
+                        </form>
                     </div>
                 </section>
             </div>

@@ -42,4 +42,7 @@ public class ApplicationUser : IdentityUser
 
     [Required, DataType(DataType.Date)]
     public DateTime DateCreated { get; set; } = DateTime.UtcNow;
+
+    // Display name used for ticket activity.
+    public string DisplayName => $"{FirstName} {LastName}".Trim();
 }
