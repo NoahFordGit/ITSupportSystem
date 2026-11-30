@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using ITSupportSystem.API.Data;
 using ITSupportSystem.API.Tests.Infrastructure;
 using ITSupportSystem.Core.Constants;
+using ITSupportSystem.Core.DTOs.Logs;
 using ITSupportSystem.Core.DTOs.Tickets;
 using ITSupportSystem.Core.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -431,6 +432,29 @@ public class TicketsControllerTests : ApiTestBase
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         var unchanged = await GetTicketAsAdminAsync(created.TicketId);
         Assert.Equal(Status.New, unchanged.Status);
+    }
+
+    [Fact]
+    public async Task UpdateStatus_RecordsActorAndTransitionOnce()
+    {
+        var (ownerClient, _) = await CreateAndLoginAsync("ticket-owner", Roles.User);
+        var (staffClient, actor) = await CreateAndLoginAsync("status-editor", Roles.Staff);
+        using var owner = ownerClient;
+        using var staff = staffClient;
+        var ticket = await CreateTicketAsync(owner);
+        var statusUrl = $"/api/tickets/{ticket.TicketId}/status";
+        var request = new UpdateTicketStatusRequest { Status = Status.Resolved };
+
+        // Submit the same update twice to verify that it creates only one history entry.
+        Assert.Equal(HttpStatusCode.NoContent, (await staff.PutAsJsonAsync(statusUrl, request)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await staff.PutAsJsonAsync(statusUrl, request)).StatusCode);
+
+        var logs = await staff.GetFromJsonAsync<List<LogResponse>>($"/api/logs/ticket/{ticket.TicketId}");
+        var log = Assert.Single(logs!);
+        Assert.Equal("Status changed", log.LogAction);
+        Assert.Equal("Status changed from New to Resolved.", log.Description);
+        Assert.Equal($"{actor.FirstName} {actor.LastName}", log.AuthorName);
+        Assert.Equal(actor.Id, log.UserId);
     }
 
     [Fact]

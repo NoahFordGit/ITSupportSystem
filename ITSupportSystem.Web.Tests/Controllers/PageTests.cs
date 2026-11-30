@@ -180,8 +180,9 @@ public class PageTests : WebTestBase
 
         Assert.Contains("id=\"ticketEditForm\"", html);
         Assert.Contains("id=\"ticketComments\"", html);
-        // The view exposes status to Staff and Admin and comment deletion to Admin only.
+        // Staff and Admin see status and logs. Only Admin can delete entries.
         Assert.Equal(canManage, html.Contains("id=\"ticketStatusForm\""));
+        Assert.Equal(canManage, html.Contains("id=\"ticketLogs\""));
         Assert.Contains($"data-can-delete=\"{(role == Roles.Admin).ToString().ToLowerInvariant()}\"", html);
     }
 

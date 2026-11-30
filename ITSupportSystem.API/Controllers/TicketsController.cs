@@ -54,6 +54,7 @@ namespace ITSupportSystem.API.Controllers;
 ///     <term>PUT api/tickets/{id}/status</term>
 ///     <description>
 ///     Staff or Admin. Changes the ticket's status from an <see cref="UpdateTicketStatusRequest"/>.
+///     Records the actor and the status transition in the ticket log when the status changes.
 ///     Returns 204 No Content, 400 if validation fails, or 404.
 ///     </description>
 ///   </item>
@@ -160,13 +161,13 @@ public class TicketsController(ITicketRepository repository) : ControllerBase
     [Authorize(Policy = Policies.RequireStaffOrAdmin)]
     public async Task<IActionResult> UpdateStatus(int id, UpdateTicketStatusRequest request)
     {
-        var ticket = await _repo.ReadAsync(id);
-        if (ticket is null) return NotFound();
+        // Attribute the history entry to the authenticated caller.
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null) return Unauthorized();
 
-        ticket.Status = request.Status!.Value;
-
-        await _repo.UpdateAsync(ticket);
-        return NoContent();
+        return await _repo.UpdateStatusAsync(id, request.Status!.Value, userId)
+            ? NoContent()
+            : NotFound();
     }
 
     [HttpDelete("{id}")]

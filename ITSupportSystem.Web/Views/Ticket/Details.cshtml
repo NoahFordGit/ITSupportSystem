@@ -4,7 +4,7 @@
 @model int
 @{
     ViewData["Title"] = "Ticket Details";
-    // Staff and Admin can change status. Only Admin can delete comments.
+    // Staff and Admin can change status and manage logs. Only Admin can delete entries.
     var isAdmin = User.IsInRole(Roles.Admin);
     var canManage = isAdmin || User.IsInRole(Roles.Staff);
 }
@@ -96,6 +96,28 @@
                     </div>
                 </section>
             </div>
+
+            <!-- Logs: Load entries for this ticket - Staff and Admin only. -->
+            @if (canManage)
+            {
+                <div class="col-lg-5">
+                    <section id="ticketLogs" class="card mb-4" aria-labelledby="ticketLogsHeading">
+                        <div class="card-body">
+                            <h2 id="ticketLogsHeading" class="h5">Logs</h2>
+                            <p data-message class="text-body-secondary" role="status">Loading logs…</p>
+                            <ul data-entries class="list-unstyled mb-3"></ul>
+                            <form data-entry-form hidden>
+                                <label for="logAction" class="form-label">Action</label>
+                                <input id="logAction" name="logAction" class="form-control mb-3" maxlength="256" required>
+                                <label for="logDescription" class="form-label">Description</label>
+                                <textarea id="logDescription" name="description" class="form-control mb-3" rows="3" maxlength="256" required></textarea>
+                                <button class="btn btn-primary" type="submit">Add log</button>
+                                <button class="btn btn-secondary" type="button" data-cancel hidden>Cancel</button>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+            }
         </div>
     </div>
 </div>

@@ -141,7 +141,7 @@ function activitySection(section, { resource, label, idKey, dateKey, fields, can
 
             // Render submitted text as plain text and keep its line breaks.
             for (const field of fields) {
-                const text = document.createElement("p");
+                const text = document.createElement(field === "logAction" ? "strong" : "p");
                 text.className = "text-break mb-2";
                 text.style.whiteSpace = "pre-wrap";
                 text.textContent = entry[field];
@@ -230,6 +230,17 @@ const comments = activitySection(document.querySelector("#ticketComments"), {
     canEdit: entry => Boolean(statusForm) || entry.userId === currentUserId
 });
 
+// Staff and Admin have a log section and can edit its entries.
+const logSection = document.querySelector("#ticketLogs");
+const logs = logSection && activitySection(logSection, {
+    resource: "logs",
+    label: "log",
+    idKey: "logId",
+    dateKey: "loggedOn",
+    fields: ["logAction", "description"],
+    canEdit: () => true
+});
+
 // Load the ticket first so a failed ticket read leaves the page content hidden.
 async function loadTicket() {
     try {
@@ -241,7 +252,7 @@ async function loadTicket() {
         if (statusForm) statusForm.elements.status.value = ticket.status;
         document.querySelector("#ticketContent").hidden = false;
         document.querySelector("#ticketLoading").hidden = true;
-        await comments.refresh();
+        await Promise.all([comments.refresh(), logs?.refresh()]);
     } catch (error) {
         showError(document.querySelector("#ticketError"), error);
     } finally {
@@ -285,6 +296,8 @@ if (statusForm) {
         values => {
             // Update the add-comment form as soon as the status save succeeds.
             comments.setCreationAllowed(!["Resolved", "Closed"].includes(values.status));
+            // Reload the history entry recorded by the status endpoint.
+            logs?.refresh();
         });
 }
 
