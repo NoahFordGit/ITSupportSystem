@@ -106,4 +106,33 @@ public class PageTests : WebTestBase
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    [Fact]
+    public async Task TicketDetails_RequiresSignIn()
+    {
+        var response = await Client.GetAsync("/Ticket/Details/42");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith("/Account/Login", response.Headers.Location?.PathAndQuery);
+    }
+
+    [Fact]
+    public async Task TicketDetails_RendersOverviewForRequestedTicket()
+    {
+        await LogInAsync();
+
+        var html = await Client.GetStringAsync("/Ticket/Details/42");
+
+        Assert.Contains("data-ticket-id=\"42\"", html);
+        Assert.Contains("id=\"ticketOverviewHeading\"", html);
+        Assert.Contains("/js/Ticket/details.js", html);
+    }
+
+    [Fact]
+    public async Task TicketList_ExposesDetailsRouteForTicketLinks()
+    {
+        var html = await Client.GetStringAsync("/Ticket");
+
+        Assert.Contains("data-details-url=\"/Ticket/Details\"", html);
+    }
+
 }

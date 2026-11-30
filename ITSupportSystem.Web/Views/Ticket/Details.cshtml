@@ -1,0 +1,39 @@
+@model int
+@{
+    ViewData["Title"] = "Ticket Details";
+}
+
+<div id="ticketDetails" data-ticket-id="@Model" data-api-base="@ViewData["ApiBaseAddress"]"
+    data-api-token="@User.FindFirst("access_token")?.Value">
+    <a asp-controller="Ticket" asp-action="Index">Back to Tickets</a>
+    <p id="ticketLoading" class="mt-3" role="status">Loading ticket...</p>
+    <p id="ticketError" class="alert alert-danger mt-3" role="alert" hidden></p>
+
+    <div id="ticketContent" class="mt-3" hidden>
+        <header class="mb-4">
+            <p class="text-body-secondary mb-1">Ticket #@Model</p>
+            <h1 id="ticketTitle" class="text-break"></h1>
+        </header>
+
+        <section class="card mb-4" aria-labelledby="ticketOverviewHeading">
+            <div class="card-body">
+                <h2 id="ticketOverviewHeading" class="h5">Overview</h2>
+                <p id="ticketDescription" class="text-break" style="white-space: pre-wrap"></p>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Priority</dt>
+                    <dd class="col-sm-8" id="ticketPriority"></dd>
+                    <dt class="col-sm-4">Status</dt>
+                    <dd class="col-sm-8" id="ticketStatus"></dd>
+                    <dt class="col-sm-4">Created</dt>
+                    <dd class="col-sm-8" id="ticketCreated"></dd>
+                    <dt class="col-sm-4">Last updated</dt>
+                    <dd class="col-sm-8" id="ticketUpdated"></dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/Ticket/details.js" asp-append-version="true"></script>
+}

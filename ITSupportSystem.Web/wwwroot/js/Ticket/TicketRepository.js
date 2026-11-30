@@ -17,7 +17,9 @@ export class TicketRepository {
         });
         if (!response.ok) {
             const detail = await response.text();
-            throw new Error(`HTTP ${response.status} ${response.statusText}: ${detail}`);
+            const error = new Error(`HTTP ${response.status} ${response.statusText}: ${detail}`);
+            error.status = response.status;
+            throw error;
         } // End if
 
         if (response.status === 204) return null;
