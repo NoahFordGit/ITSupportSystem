@@ -64,6 +64,36 @@ public class TicketRepository(ApplicationDbContext context) : ITicketRepository
     } // End method
 
 
+    // Save the status transition and its history entry together.
+    public async Task<bool> UpdateStatusAsync(int ticketId, Status status, string userId)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        var ticket = await _context.Tickets.FindAsync(ticketId);
+        if (ticket is null)
+            return false;
+
+        // A repeated request for the same status does not create a second entry.
+        if (ticket.Status != status)
+        {
+            var changedOn = DateTime.UtcNow;
+            _context.Logs.Add(new Log
+            {
+                TicketId = ticketId,
+                UserId = userId,
+                LoggedOn = changedOn,
+                LogAction = "Status changed",
+                Description = $"Status changed from {ticket.Status} to {status}."
+            });
+
+            ticket.Status = status;
+            ticket.UpdatedAt = changedOn;
+            await _context.SaveChangesAsync();
+        } // End if
+
+        await transaction.CommitAsync();
+        return true;
+    } // End method
+
     // Delete ticket method
     public async Task<bool> DeleteAsync(Ticket ticket)
     {

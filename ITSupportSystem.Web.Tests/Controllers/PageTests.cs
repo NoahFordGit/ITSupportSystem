@@ -1,4 +1,5 @@
 using System.Net;
+using ITSupportSystem.Core.Constants;
 using ITSupportSystem.Web.Tests.Infrastructure;
 
 namespace ITSupportSystem.Web.Tests.Controllers;
@@ -144,4 +145,56 @@ public class PageTests : WebTestBase
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    // ---------- Ticket Details ----------
+
+    [Fact]
+    public async Task TicketDetails_RequiresSignIn()
+    {
+        var response = await Client.GetAsync("/Ticket/Details/42");
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith("/Account/Login", response.Headers.Location?.PathAndQuery);
+    }
+
+    [Fact]
+    public async Task TicketDetails_RendersOverviewForRequestedTicket()
+    {
+        await LogInAsync();
+
+        var html = await Client.GetStringAsync("/Ticket/Details/42");
+
+        Assert.Contains("data-ticket-id=\"42\"", html);
+        Assert.Contains("id=\"ticketOverviewHeading\"", html);
+        Assert.Contains("/js/Ticket/details.js", html);
+    }
+
+    [Theory]
+    [InlineData(Roles.User, false)]
+    [InlineData(Roles.Staff, true)]
+    [InlineData(Roles.Admin, true)]
+    public async Task TicketDetails_RendersControlsForTheCurrentRole(string role, bool canManage)
+    {
+        await LogInAsAsync(role);
+
+        var html = await Client.GetStringAsync("/Ticket/Details/42");
+
+        Assert.Contains("id=\"ticketEditForm\"", html);
+        Assert.Contains("id=\"ticketComments\"", html);
+        // Staff and Admin see status and logs. Only Admin can delete entries.
+        Assert.Equal(canManage, html.Contains("id=\"ticketStatusForm\""));
+        Assert.Equal(canManage, html.Contains("id=\"ticketLogs\""));
+        Assert.Contains($"data-can-delete=\"{(role == Roles.Admin).ToString().ToLowerInvariant()}\"", html);
+    }
+
+    [Fact]
+    public async Task TicketList_ExposesDetailsRouteForTicketLinks()
+    {
+        // The ticket index is protected by the controller's authorization attribute.
+        await LogInAsync();
+
+        var html = await Client.GetStringAsync("/Ticket");
+
+        Assert.Contains("data-details-url=\"/Ticket/Details\"", html);
+    }
+
 }

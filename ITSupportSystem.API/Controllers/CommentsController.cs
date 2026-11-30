@@ -42,7 +42,7 @@ namespace ITSupportSystem.API.Controllers;
 ///     The ticket's owner, Staff or Admin. Creates a comment from a <see cref="CreateCommentRequest"/>.
 ///     The caller becomes the author.
 ///     Returns 201 Created (Location points to <c>GetById</c>), 400 if validation fails or the ticket
-///     does not exist, or 403.
+///     does not exist, 403 if access is denied, or 409 if the ticket is resolved or closed.
 ///     </description>
 ///   </item>
 ///   <item>
@@ -127,6 +127,10 @@ public class CommentsController(ICommentRepository commentRepository, ITicketRep
         if (ticket is null) return BadRequest("Ticket does not exist");
 
         if (!CanAccess(ticket.UserId)) return Forbid();
+
+        // Keep the existing discussion available when a ticket stops accepting new comments.
+        if (ticket.Status is Status.Resolved or Status.Closed)
+            return Conflict("New comments can only be added while the ticket is open.");
 
         var comment = new Comment
         {

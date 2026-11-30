@@ -9,5 +9,7 @@ public interface ITicketRepository
     Task<IEnumerable<Ticket>> ReadByUserAsync(string UserId);
     Task<Ticket> CreateAsync(Ticket ticket);
     Task<Ticket?> UpdateAsync(Ticket ticket);
+    // Save a status change and record the actor in the ticket history.
+    Task<bool> UpdateStatusAsync(int ticketId, Status status, string userId);
     Task<bool> DeleteAsync(Ticket ticket);
 } // End interface

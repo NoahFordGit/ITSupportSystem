@@ -57,13 +57,15 @@ public class CommentRepository(ApplicationDbContext context) : ICommentRepositor
             .FirstOrDefaultAsync(c => c.CommentId == CommentId);
     } // End method
 
+    // Read the ticket's comments in order with their authors.
     public async Task<IEnumerable<Comment>> ReadByTicketAsync(int ticketId)
     {
         return await _context.Comments
             .Where(c => c.TicketId == ticketId)
+            .Include(c => c.User)
             .OrderBy(c => c.CreatedOn)
             .ToListAsync();
-    }
+    } // End method
 
     // Update comment mehtod
     public async Task<Comment?> UpdateAsync(int oldId, Comment comment)

@@ -1,0 +1,127 @@
+@using System.Security.Claims
+@using ITSupportSystem.Core.Constants
+@using ITSupportSystem.Core.Entities
+@model int
+@{
+    ViewData["Title"] = "Ticket Details";
+    // Staff and Admin can change status and manage logs. Only Admin can delete entries.
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var canManage = isAdmin || User.IsInRole(Roles.Staff);
+}
+
+<!-- The details script uses these values to load the ticket and show the appropriate controls. -->
+<div id="ticketDetails" data-ticket-id="@Model" data-api-base="@ViewData["ApiBaseAddress"]"
+     data-api-token="@User.FindFirst("access_token")?.Value"
+     data-current-user-id="@User.FindFirstValue(ClaimTypes.NameIdentifier)"
+     data-can-delete="@isAdmin.ToString().ToLowerInvariant()"
+     data-login-url="@Url.Action("Login", "Account")">
+    <a asp-controller="Ticket" asp-action="Index">Back to tickets</a>
+    <p id="ticketLoading" class="mt-3" role="status">Loading ticket…</p>
+    <p id="ticketError" class="alert alert-danger mt-3" role="alert" hidden></p>
+
+    <!-- Show the ticket content after the API returns it. -->
+    <div id="ticketContent" class="mt-3" hidden>
+        <header class="mb-4">
+            <p class="text-body-secondary mb-1">Ticket #@Model</p>
+            <h1 id="ticketTitle" class="text-break"></h1>
+        </header>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <section class="card mb-4" aria-labelledby="ticketOverviewHeading">
+                    <div class="card-body">
+                        <h2 id="ticketOverviewHeading" class="h5">Overview</h2>
+                        <p id="ticketDescription" class="text-break" style="white-space: pre-wrap"></p>
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Priority</dt>
+                            <dd class="col-sm-8" id="ticketPriority"></dd>
+                            <dt class="col-sm-4">Status</dt>
+                            <dd class="col-sm-8" id="ticketStatus"></dd>
+                            <dt class="col-sm-4">Created</dt>
+                            <dd class="col-sm-8" id="ticketCreated"></dd>
+                            <dt class="col-sm-4">Last updated</dt>
+                            <dd class="col-sm-8" id="ticketUpdated"></dd>
+                        </dl>
+                        <!-- Edit: PUT api/tickets/{id} -->
+                        <details class="mt-3">
+                            <summary>Edit ticket</summary>
+                            <form id="ticketEditForm" class="mt-3">
+                                <label for="editTicketTitle" class="form-label">Title</label>
+                                <input id="editTicketTitle" name="title" class="form-control mb-3" maxlength="256" required>
+                                <label for="editTicketDescription" class="form-label">Description</label>
+                                <textarea id="editTicketDescription" name="description" class="form-control mb-3" rows="3" maxlength="256" required></textarea>
+                                <label for="editTicketPriority" class="form-label">Priority</label>
+                                <select id="editTicketPriority" name="priority" class="form-select mb-3" required>
+                                    @foreach (var priority in Enum.GetNames<Priority>())
+                                    {
+                                        <option value="@priority">@priority</option>
+                                    }
+                                </select>
+                                <button class="btn btn-primary" type="submit">Save ticket</button>
+                            </form>
+                        </details>
+                        <!-- Status: PUT api/tickets/{id}/status - Staff and Admin only -->
+                        @if (canManage)
+                        {
+                            <form id="ticketStatusForm" class="mt-4 border-top pt-3">
+                                <label for="editTicketStatus" class="form-label">Change status</label>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <select id="editTicketStatus" name="status" class="form-select w-auto" required>
+                                        @foreach (var status in Enum.GetValues<Status>())
+                                        {
+                                            <option value="@status">@(status == Status.InProgress ? "In Progress" : status.ToString())</option>
+                                        }
+                                    </select>
+                                    <button class="btn btn-outline-primary" type="submit">Update status</button>
+                                </div>
+                            </form>
+                        }
+                        <p id="ticketSaveMessage" class="mt-3 mb-0" role="status" aria-live="polite" hidden></p>
+                    </div>
+                </section>
+
+                <!-- Comments: Load entries for this ticket and reuse the form for adding or editing. -->
+                <section id="ticketComments" class="card mb-4" aria-labelledby="ticketCommentsHeading">
+                    <div class="card-body">
+                        <h2 id="ticketCommentsHeading" class="h5">Comments</h2>
+                        <p data-message class="text-body-secondary" role="status">Loading comments…</p>
+                        <ul data-entries class="list-unstyled mb-3"></ul>
+                        <p id="commentsClosed" class="text-body-secondary mb-0" hidden>New comments are available while the ticket is open.</p>
+                        <form data-entry-form hidden>
+                            <label for="commentContent" class="form-label">Comment</label>
+                            <textarea id="commentContent" name="content" class="form-control mb-3" rows="3" maxlength="256" required></textarea>
+                            <button class="btn btn-primary" type="submit">Add comment</button>
+                            <button class="btn btn-secondary" type="button" data-cancel hidden>Cancel</button>
+                        </form>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Logs: Load entries for this ticket - Staff and Admin only. -->
+            @if (canManage)
+            {
+                <div class="col-lg-5">
+                    <section id="ticketLogs" class="card mb-4" aria-labelledby="ticketLogsHeading">
+                        <div class="card-body">
+                            <h2 id="ticketLogsHeading" class="h5">Logs</h2>
+                            <p data-message class="text-body-secondary" role="status">Loading logs…</p>
+                            <ul data-entries class="list-unstyled mb-3"></ul>
+                            <form data-entry-form hidden>
+                                <label for="logAction" class="form-label">Action</label>
+                                <input id="logAction" name="logAction" class="form-control mb-3" maxlength="256" required>
+                                <label for="logDescription" class="form-label">Description</label>
+                                <textarea id="logDescription" name="description" class="form-control mb-3" rows="3" maxlength="256" required></textarea>
+                                <button class="btn btn-primary" type="submit">Add log</button>
+                                <button class="btn btn-secondary" type="button" data-cancel hidden>Cancel</button>
+                            </form>
+                        </div>
+                    </section>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/Ticket/details.js" asp-append-version="true"></script>
+}

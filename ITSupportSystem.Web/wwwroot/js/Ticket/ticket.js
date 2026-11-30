@@ -9,7 +9,6 @@ const repo = new TicketRepository(app.dataset.apiBase, TOKEN);
 // Role logic
 const CAN_SEE_ALL  = app.dataset.canSeeAll === "true";
 const CURRENT_USER = app.dataset.currentUserId;
-const DETAILS_READY = false; 
 
 // For HTML dialog boxes
 const tbody = document.querySelector("#ticketTable tbody");
@@ -48,25 +47,32 @@ function pretty(value) {
 function addTicketRow(t) {
     const row = document.createElement("tr");
     row.dataset.id = t.ticketId;
-    const titleCell = DETAILS_READY
-        ? `<a href="/Tickets/Details/${t.ticketId}">${escapeHtml(t.title)}</a>`
-        : escapeHtml(t.title);
+    // SQLite can return a UTC timestamp without its timezone suffix.
+    const createdAt = /(?:Z|[+-]\d{2}:\d{2})$/i.test(t.createdAt)
+        ? t.createdAt
+        : `${t.createdAt}Z`;
     row.innerHTML = `
-        <td class="ticket-title">${titleCell}</td>
+        <td class="ticket-title"></td>
         <td class="ticket-priority">${escapeHtml(pretty(t.priority))}</td>
         <td class="ticket-status">${escapeHtml(pretty(t.status))}</td>
-        <td class="ticket-created">${new Date(t.createdAt).toLocaleString()}</td>
+        <td class="ticket-created">${new Date(createdAt).toLocaleString()}</td>
         <td class="text-end">
             ${(CAN_SEE_ALL || t.userId === CURRENT_USER) ? `<button type="button" class="btn btn-sm btn-outline-secondary edit-btn" data-id="${t.ticketId}">Edit</button>` : ""}
             ${deleteDialog ? `<button type="button" class="btn btn-sm btn-outline-danger delete-btn" data-id="${t.ticketId}">Delete</button>` : ""}
         </td>`;
+    // Link the title to the ticket details page.
+    const link = document.createElement("a");
+    link.href = `${app.dataset.detailsUrl}/${encodeURIComponent(t.ticketId)}`;
+    link.textContent = t.title;
+    row.querySelector(".ticket-title").appendChild(link);
     tbody.appendChild(row);
 } // End function
 
 function updateTicketRow(id, values) {
     const row = tbody.querySelector(`tr[data-id="${CSS.escape(String(id))}"]`);
     if (!row) return;
-    row.querySelector(".ticket-title").textContent = values.Title;
+    // Update the title text inside the existing link.
+    row.querySelector(".ticket-title a").textContent = values.Title;
     row.querySelector(".ticket-priority").textContent = pretty(values.Priority);
     if (values.Status) row.querySelector(".ticket-status").textContent = pretty(values.Status);
 } // End function

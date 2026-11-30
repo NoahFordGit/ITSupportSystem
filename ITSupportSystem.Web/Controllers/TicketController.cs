@@ -1,4 +1,3 @@
-using ITSupportSystem.Core.Entities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,6 +19,16 @@ public class TicketController : Controller
     {
         ViewData["ApiBaseAddress"] = _config["API:BaseUrl"];
         return View();
+    } // End method
+
+    // Show the details page for one ticket. The API checks access when the page loads it.
+    public IActionResult Details(int id)
+    {
+        if (id <= 0)
+            return NotFound();
+
+        ViewData["ApiBaseAddress"] = _config["Api:BaseUrl"];
+        return View(id);
     } // End method
 
 } // End method

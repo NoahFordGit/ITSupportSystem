@@ -50,6 +50,31 @@ public class CommentsControllerTests : ApiTestBase
         return comment!;
     }
 
+    [Theory]
+    [InlineData(Status.Resolved)]
+    [InlineData(Status.Closed)]
+    public async Task Create_OnFinishedTicket_ReturnsConflictAndPreservesExistingComments(Status status)
+    {
+        var (ownerClient, author) = await CreateAndLoginAsync("comment-author", Roles.User);
+        using var owner = ownerClient;
+        using var admin = await LoginAsAdminAsync();
+        var ticket = await CreateTicketAsync(owner);
+        var existing = await CreateCommentAsync(owner, ticket.TicketId);
+        // Finish the ticket after a comment has already been added.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync(
+            $"/api/tickets/{ticket.TicketId}/status", new UpdateTicketStatusRequest { Status = status })).StatusCode);
+
+        var response = await owner.PostAsJsonAsync("/api/comments",
+            new CreateCommentRequest { TicketId = ticket.TicketId, Content = "Any update?" });
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+
+        // The owner can still read the original comment and its author.
+        var comments = await owner.GetFromJsonAsync<List<CommentResponse>>($"/api/comments/ticket/{ticket.TicketId}");
+        var remaining = Assert.Single(comments!);
+        Assert.Equal(existing.CommentId, remaining.CommentId);
+        Assert.Equal($"{author.FirstName} {author.LastName}", remaining.AuthorName);
+    }
+
     // ---------- Authorization matrix ----------
     // Who gets in where, without caring about the response body.
 

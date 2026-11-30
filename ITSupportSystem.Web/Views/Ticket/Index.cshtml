@@ -11,7 +11,9 @@
 
 
 <!-- data-api-base comes from appsettings.json "API:BaseUrl", via the controller's ViewData. -->
+<!-- data-details-url is the MVC route used for each ticket title link. -->
 <div id="ticketApp" data-api-base="@ViewData["ApiBaseAddress"]"
+        data-details-url="@Url.Action("Details", "Ticket")"
         data-api-token="@User.FindFirst("access_token")?.Value"
         data-can-see-all="@canSeeAll.ToString().ToLower()"
         data-current-user-id="@currentUserId">

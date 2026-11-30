@@ -46,13 +46,15 @@ public class LogRepository(ApplicationDbContext context) : ILogRepository
             .ToListAsync();
     } // End method
 
+    // Read a ticket's logs in order with their authors.
     public async Task<IEnumerable<Log>> ReadByTicketAsync(int ticketId)
     {
         return await _context.Logs
             .Where(l => l.TicketId == ticketId)
+            .Include(l => l.User)
             .OrderBy(l => l.LoggedOn)
             .ToListAsync();
-    }
+    } // End method
 
     // Read(one) log method
     public async Task<Log?> ReadAsync(int LogId)
@@ -72,9 +74,9 @@ public class LogRepository(ApplicationDbContext context) : ILogRepository
             return null;
         } // End if
 
+        // Keep the original timestamp and author when editing a log.
         existing.LogAction = log.LogAction;
         existing.Description = log.Description;
-        existing.LoggedOn = log.LoggedOn;
         await _context.SaveChangesAsync();
         return existing;
     } // End method

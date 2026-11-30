@@ -16,8 +16,12 @@ export class TicketRepository {
             ...options
         });
         if (!response.ok) {
+            // Keep the HTTP status and response body for validation and permission messages.
             const detail = await response.text();
-            throw new Error(`HTTP ${response.status} ${response.statusText}: ${detail}`);
+            const error = new Error(`HTTP ${response.status} ${response.statusText}: ${detail}`);
+            error.status = response.status;
+            error.detail = detail;
+            throw error;
         } // End if
 
         if (response.status === 204) return null;
@@ -60,5 +64,26 @@ export class TicketRepository {
     delete(id) {
         return this.#send(`/api/tickets/${encodeURIComponent(id)}`,
                     { method: "DELETE" });
+    } // End method
+
+    // Read activity for one ticket.
+    readActivity(resource, ticketId) {
+        return this.#send(`/api/${resource}/ticket/${encodeURIComponent(ticketId)}`);
+    } // End method
+
+    // Create an activity entry for a ticket.
+    createActivity(resource, entry) {
+        return this.#send(`/api/${resource}`, { method: "POST", body: JSON.stringify(entry) });
+    } // End method
+
+    // Update an existing activity entry.
+    updateActivity(resource, id, entry) {
+        return this.#send(`/api/${resource}/${encodeURIComponent(id)}`,
+            { method: "PUT", body: JSON.stringify(entry) });
+    } // End method
+
+    // Delete an activity entry by ID.
+    deleteActivity(resource, id) {
+        return this.#send(`/api/${resource}/${encodeURIComponent(id)}`, { method: "DELETE" });
     } // End method
 } // End export

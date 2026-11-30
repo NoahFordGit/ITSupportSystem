@@ -16,8 +16,9 @@ public record LogResponse
     // Ticket field
     public int TicketId {get; set;}
 
-    // User field
+    // User ID for attribution and display name for the log list.
     public string UserId {get; set;} = string.Empty;
+    public string? AuthorName { get; set; }
 
 
     public static LogResponse FromLog(Log log) => new()
@@ -27,7 +28,8 @@ public record LogResponse
         Description = log.Description,
         LoggedOn = log.LoggedOn,
         TicketId = log.TicketId,
-        UserId = log.UserId
+        UserId = log.UserId,
+        AuthorName = log.User?.DisplayName
     }; // End static
 
 } // End record
