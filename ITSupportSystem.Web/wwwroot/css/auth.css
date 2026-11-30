@@ -26,7 +26,7 @@
     background-color: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    padding: 20px 28px 32px;
+    padding: 20px 28px 20px;
 }
 
 .auth-tabs{
@@ -176,3 +176,7 @@ input.input-validation-error:focus{
     color: var(--success);
     font-size: 14px;
 }
+
+.auth-footer{ margin: 10px 0 0; text-align: center; font-size: 13px; }
+.auth-footer a{ color: var(--text-muted); text-decoration: none; }
+.auth-footer a:hover{ color: var(--brand-lighter); text-decoration: underline; }
