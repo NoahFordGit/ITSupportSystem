@@ -1,12 +1,17 @@
+@using ITSupportSystem.Core.Constants
+@using ITSupportSystem.Core.Entities
 @model int
 @{
     ViewData["Title"] = "Ticket Details";
+    var isAdmin = User.IsInRole(Roles.Admin);
+    var canManage = isAdmin || User.IsInRole(Roles.Staff);
 }
 
 <div id="ticketDetails" data-ticket-id="@Model" data-api-base="@ViewData["ApiBaseAddress"]"
-    data-api-token="@User.FindFirst("access_token")?.Value">
-    <a asp-controller="Ticket" asp-action="Index">Back to Tickets</a>
-    <p id="ticketLoading" class="mt-3" role="status">Loading ticket...</p>
+     data-api-token="@User.FindFirst("access_token")?.Value"
+     data-login-url="@Url.Action("Login", "Account")">
+    <a asp-controller="Ticket" asp-action="Index">Back to tickets</a>
+    <p id="ticketLoading" class="mt-3" role="status">Loading ticket…</p>
     <p id="ticketError" class="alert alert-danger mt-3" role="alert" hidden></p>
 
     <div id="ticketContent" class="mt-3" hidden>
@@ -15,22 +20,59 @@
             <h1 id="ticketTitle" class="text-break"></h1>
         </header>
 
-        <section class="card mb-4" aria-labelledby="ticketOverviewHeading">
-            <div class="card-body">
-                <h2 id="ticketOverviewHeading" class="h5">Overview</h2>
-                <p id="ticketDescription" class="text-break" style="white-space: pre-wrap"></p>
-                <dl class="row mb-0">
-                    <dt class="col-sm-4">Priority</dt>
-                    <dd class="col-sm-8" id="ticketPriority"></dd>
-                    <dt class="col-sm-4">Status</dt>
-                    <dd class="col-sm-8" id="ticketStatus"></dd>
-                    <dt class="col-sm-4">Created</dt>
-                    <dd class="col-sm-8" id="ticketCreated"></dd>
-                    <dt class="col-sm-4">Last updated</dt>
-                    <dd class="col-sm-8" id="ticketUpdated"></dd>
-                </dl>
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <section class="card mb-4" aria-labelledby="ticketOverviewHeading">
+                    <div class="card-body">
+                        <h2 id="ticketOverviewHeading" class="h5">Overview</h2>
+                        <p id="ticketDescription" class="text-break" style="white-space: pre-wrap"></p>
+                        <dl class="row mb-0">
+                            <dt class="col-sm-4">Priority</dt>
+                            <dd class="col-sm-8" id="ticketPriority"></dd>
+                            <dt class="col-sm-4">Status</dt>
+                            <dd class="col-sm-8" id="ticketStatus"></dd>
+                            <dt class="col-sm-4">Created</dt>
+                            <dd class="col-sm-8" id="ticketCreated"></dd>
+                            <dt class="col-sm-4">Last updated</dt>
+                            <dd class="col-sm-8" id="ticketUpdated"></dd>
+                        </dl>
+                        <details class="mt-3">
+                            <summary>Edit ticket</summary>
+                            <form id="ticketEditForm" class="mt-3">
+                                <label for="editTicketTitle" class="form-label">Title</label>
+                                <input id="editTicketTitle" name="title" class="form-control mb-3" maxlength="256" required>
+                                <label for="editTicketDescription" class="form-label">Description</label>
+                                <textarea id="editTicketDescription" name="description" class="form-control mb-3" rows="3" maxlength="256" required></textarea>
+                                <label for="editTicketPriority" class="form-label">Priority</label>
+                                <select id="editTicketPriority" name="priority" class="form-select mb-3" required>
+                                    @foreach (var priority in Enum.GetNames<Priority>())
+                                    {
+                                        <option value="@priority">@priority</option>
+                                    }
+                                </select>
+                                <button class="btn btn-primary" type="submit">Save ticket</button>
+                            </form>
+                        </details>
+                        @if (canManage)
+                        {
+                            <form id="ticketStatusForm" class="mt-4 border-top pt-3">
+                                <label for="editTicketStatus" class="form-label">Change status</label>
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <select id="editTicketStatus" name="status" class="form-select w-auto" required>
+                                        @foreach (var status in Enum.GetValues<Status>())
+                                        {
+                                            <option value="@status">@(status == Status.InProgress ? "In Progress" : status.ToString())</option>
+                                        }
+                                    </select>
+                                    <button class="btn btn-outline-primary" type="submit">Update status</button>
+                                </div>
+                            </form>
+                        }
+                        <p id="ticketSaveMessage" class="mt-3 mb-0" role="status" aria-live="polite" hidden></p>
+                    </div>
+                </section>
             </div>
-        </section>
+        </div>
     </div>
 </div>
 

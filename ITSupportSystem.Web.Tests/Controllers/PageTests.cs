@@ -1,4 +1,5 @@
 using System.Net;
+using ITSupportSystem.Core.Constants;
 using ITSupportSystem.Web.Tests.Infrastructure;
 
 namespace ITSupportSystem.Web.Tests.Controllers;
@@ -163,6 +164,20 @@ public class PageTests : WebTestBase
         Assert.Contains("data-ticket-id=\"42\"", html);
         Assert.Contains("id=\"ticketOverviewHeading\"", html);
         Assert.Contains("/js/Ticket/details.js", html);
+    }
+
+    [Theory]
+    [InlineData(Roles.User, false)]
+    [InlineData(Roles.Staff, true)]
+    [InlineData(Roles.Admin, true)]
+    public async Task TicketDetails_RendersControlsForTheCurrentRole(string role, bool canManage)
+    {
+        await LogInAsAsync(role);
+
+        var html = await Client.GetStringAsync("/Ticket/Details/42");
+
+        Assert.Contains("id=\"ticketEditForm\"", html);
+        Assert.Equal(canManage, html.Contains("id=\"ticketStatusForm\""));
     }
 
     [Fact]
