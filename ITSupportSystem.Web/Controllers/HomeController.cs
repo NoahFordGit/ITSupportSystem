@@ -16,6 +16,7 @@ public class HomeController(IConfiguration config) : Controller
         return View();
     }
 
+    [AllowAnonymous]
     public IActionResult Privacy()
     {
         return View();

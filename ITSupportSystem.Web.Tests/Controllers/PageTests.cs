@@ -25,10 +25,19 @@ public class PageTests : WebTestBase
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    [Fact]
+    public async Task PrivacyPage_Renders_WithoutLoggingIn()
+    {
+        // [AllowAnonymous] on HomeController.Privacy, so the login page can link to it
+        var response = await Client.GetAsync("/Home/Privacy");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
+    }
+
     // [Authorize] on HomeController, TicketController and AdminController
     [Theory]
     [InlineData("/")]
-    [InlineData("/Home/Privacy")]
     [InlineData("/Ticket")]
     [InlineData("/Admin/Users")]
     public async Task ProtectedPage_RedirectsToLogin_WhenLoggedOut(string url)

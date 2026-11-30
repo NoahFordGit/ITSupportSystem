@@ -118,7 +118,8 @@ html {
   --bs-btn-active-border-color: var(--danger);
 }
 
-#ticketDetails .card {
+#ticketDetails .card,
+#privacy .card {
     --bs-card-bg: var(--surface);
     --bs-card-border-color: var(--border);
     --bs-card-border-radius: var(--radius-lg);
@@ -256,4 +257,27 @@ dialog .alert{
    into its space before it starts scrolling. */
 #ticketComments:has(#commentsClosed:not([hidden])) [data-entries]{
   max-height: 27rem;                               /* 17rem + roughly the hidden form's height */
+}
+
+/* Privacy page */
+#privacy .card-body{
+  padding: 24px 28px;                 /* same padding as the dialogs */
+}
+
+#privacy h2{
+  margin-top: 20px;
+  font-weight: 500;
+}
+
+#privacy h2:first-child{
+  margin-top: 0;                      /* no extra gap above the first heading */
+}
+
+#privacy p,
+#privacy li{
+  color: var(--text-muted);           /* softer body text; headings stay bright */
+}
+
+#privacy ul{
+  padding-left: 1.2rem;
 }
