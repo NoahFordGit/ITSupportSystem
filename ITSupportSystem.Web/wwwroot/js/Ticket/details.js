@@ -10,6 +10,12 @@ const canDelete = page.dataset.canDelete === "true";
 const ticketForm = document.querySelector("#ticketEditForm");
 const statusForm = document.querySelector("#ticketStatusForm");
 const ticketMessage = document.querySelector("#ticketSaveMessage");
+
+// Edit ticket dialog. It is filled from the latest ticket each time it opens.
+const editDialog = document.querySelector("#editDialog");
+const editError = editDialog.querySelector(".dialog-error");
+let currentTicket = null;
+
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 // Format stored UTC dates in the browser's local timezone.
@@ -71,9 +77,15 @@ function formValues(form) {
 
 // Fill in the overview with the latest values returned by the API.
 function showTicket(ticket) {
+    currentTicket = ticket;
     document.querySelector("#ticketTitle").textContent = ticket.title;
     document.querySelector("#ticketDescription").textContent = ticket.description || "No description provided.";
-    document.querySelector("#ticketPriority").textContent = ticket.priority;
+
+    const priorityPill = document.createElement("span");
+    priorityPill.className = `pill priority-${String(ticket.priority).toLowerCase()}`;
+    priorityPill.textContent = ticket.priority;
+    
+    document.querySelector("#ticketPriority").replaceChildren(priorityPill);
     document.querySelector("#ticketStatus").textContent = ticket.status === "InProgress" ? "In Progress" : ticket.status;
     document.querySelector("#ticketCreated").textContent = formatDate(ticket.createdAt);
     document.querySelector("#ticketUpdated").textContent = formatDate(ticket.updatedAt);
@@ -81,46 +93,67 @@ function showTicket(ticket) {
     comments.setCreationAllowed(!["Resolved", "Closed"].includes(ticket.status));
 } // End function
 
+// Pencil and trash icons for the comment and log entry buttons (fixed markup, no user data).
+const ICON_SVG = paths => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+const ICONS = {
+    edit: ICON_SVG(`<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>`),
+    delete: ICON_SVG(`<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>`)
+};
+
 // Keep the entries, editor, and API actions together for a ticket activity section.
 function activitySection(section, { resource, label, idKey, dateKey, fields, canEdit }) {
     const entriesList = section.querySelector("[data-entries]");
     const message = section.querySelector("[data-message]");
+    // The inline form only adds entries. Edit and Delete use the section's dialogs.
     const form = section.querySelector("[data-entry-form]");
-    const submit = form.querySelector("[type=submit]");
-    const cancel = form.querySelector("[data-cancel]");
+    const editDialog = section.querySelector("[data-edit-dialog]");
+    const editForm = section.querySelector("[data-edit-form]");
+    const editError = editDialog.querySelector(".dialog-error");
+    const deleteDialog = section.querySelector("[data-delete-dialog]");
+    const deleteForm = section.querySelector("[data-delete-form]");
+    const deleteError = deleteDialog.querySelector(".dialog-error");
+    const submitButtons = section.querySelectorAll("[type=submit]");
     const closedNotice = section.querySelector("#commentsClosed");
     let entries = [];
-    let editing = null;
+    let editing = null;     // entry open in the edit dialog
+    let deleting = null;    // entry open in the delete dialog
     let creationAllowed = true;
     let loaded = false;
     let busy = false;
     let loadVersion = 0;
 
-    // Use the same form to add an entry or edit the selected entry.
-    function showEditor(entry = null) {
-        editing = entry;
-        form.reset();
-        if (entry) {
-            for (const field of fields) form.elements[field].value = entry[field];
-        }
-        submit.textContent = entry ? `Save ${label}` : `Add ${label}`;
-        cancel.hidden = !entry;
-        updateEditorVisibility();
-        if (entry) form.elements[fields[0]].focus();
-    } // End function
-
-    // Keep the editor available for an existing entry when new entries are closed.
+    // Hide the add form until the list loads, and while new entries are closed.
     function updateEditorVisibility() {
-        form.hidden = !loaded || (!editing && !creationAllowed);
+        form.hidden = !loaded || !creationAllowed;
         if (closedNotice) closedNotice.hidden = creationAllowed;
     } // End function
 
+    // Open the edit dialog filled with the entry's current values.
+    function openEdit(entry) {
+        editing = entry;
+        for (const field of fields) editForm.elements[field].value = entry[field];
+        showMessage(editError, "");
+        editDialog.showModal();
+    } // End function
+
+    // Open the delete dialog with a preview of the entry.
+    function openDelete(entry) {
+        deleting = entry;
+        deleteDialog.querySelector("[data-delete-preview]").textContent = entry[fields[0]];
+        showMessage(deleteError, "");
+        deleteDialog.showModal();
+    } // End function
+
+    // Small icon button for an entry. The label is read by screen readers and shown on hover.
     // Ignore additional row actions while an entry is being saved or deleted.
     function addButton(container, text, style, action) {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = `btn btn-sm btn-outline-${style} me-2`;
-        button.textContent = text;
+        button.className = `entry-action entry-action-${style}`;
+        button.title = text;
+        button.setAttribute("aria-label", text);
+        button.innerHTML = ICONS[style];
         button.addEventListener("click", () => {
             if (!busy) action();
         });
@@ -133,11 +166,17 @@ function activitySection(section, { resource, label, idKey, dateKey, fields, can
         for (const entry of entries) {
             const item = document.createElement("li");
             item.className = "border-top pt-3 pb-2";
+            // Author and date on the left, edit/delete icons on the right of the same line.
+            const header = document.createElement("div");
+            header.className = "d-flex justify-content-between align-items-center mb-1";
             const meta = document.createElement("p");
-            meta.className = "small text-body-secondary mb-1";
+            meta.className = "small text-body-secondary mb-0";
             const author = entry.authorName || (entry.userId === currentUserId ? "You" : "Unknown author");
             meta.textContent = `${author} · ${formatDate(entry[dateKey])}`;
-            item.append(meta);
+            const actions = document.createElement("div");
+            actions.className = "d-flex gap-1";
+            header.append(meta, actions);
+            item.append(header);
 
             // Render submitted text as plain text and keep its line breaks.
             for (const field of fields) {
@@ -147,8 +186,8 @@ function activitySection(section, { resource, label, idKey, dateKey, fields, can
                 text.textContent = entry[field];
                 item.append(text);
             }
-            if (canEdit(entry)) addButton(item, "Edit", "secondary", () => showEditor(entry));
-            if (canDelete) addButton(item, "Delete", "danger", () => deleteEntry(entry));
+            if (canEdit(entry)) addButton(actions, `Edit ${label}`, "edit", () => openEdit(entry));
+            if (canDelete) addButton(actions, `Delete ${label}`, "delete", () => openDelete(entry));
             entriesList.append(item);
         }
     } // End function
@@ -174,41 +213,53 @@ function activitySection(section, { resource, label, idKey, dateKey, fields, can
         }
     } // End function
 
-    // Run the write and refresh the list. An API error leaves the editor input in place.
-    async function mutate(action, feedback, resetEditor = true) {
+    // Run the write, then refresh the list. On success, onSuccess runs (reset a form or
+    // close a dialog); an API error is shown in errorElement and leaves the input in place.
+    async function mutate(action, feedback, errorElement, onSuccess) {
         busy = true;
-        submit.disabled = cancel.disabled = true;
+        submitButtons.forEach(button => { button.disabled = true; });
         try {
             await action();
-            if (resetEditor) showEditor();
+            onSuccess();
             await refresh(feedback);
         } catch (error) {
-            showError(message, error);
+            showError(errorElement, error);
         } finally {
             busy = false;
-            submit.disabled = cancel.disabled = false;
+            submitButtons.forEach(button => { button.disabled = false; });
         }
     } // End function
 
-    // Confirm deletion and keep a draft if it belongs to a different entry.
-    function deleteEntry(entry) {
-        if (!window.confirm(`Delete this ${label}?`)) return;
-        mutate(() => repository.deleteActivity(resource, entry[idKey]), `Deleted ${label}.`, editing?.[idKey] === entry[idKey]);
-    } // End function
-
-    // Cancel returns to add mode. Submit chooses between creating and editing an entry.
-    cancel.addEventListener("click", () => showEditor());
+    // Add: POST
     form.addEventListener("submit", event => {
         event.preventDefault();
-        if (busy || (!editing && !creationAllowed)) return;
+        if (busy || !creationAllowed) return;
         const values = formValues(form);
-        const id = editing?.[idKey];
-        if (id) {
-            mutate(() => repository.updateActivity(resource, id, values), `Saved ${label}.`);
-        } else {
-            mutate(() => repository.createActivity(resource, { ...values, ticketId: Number(ticketId) }), `Added ${label}.`);
-        }
+        mutate(() => repository.createActivity(resource, { ...values, ticketId: Number(ticketId) }),
+            "", message, () => form.reset());   // no "Added" message; the new entry shows in the list
     }); // End submit handler
+
+    // Edit: PUT
+    editForm.addEventListener("submit", event => {
+        event.preventDefault();
+        if (busy || !editing) return;
+        const values = formValues(editForm);
+        mutate(() => repository.updateActivity(resource, editing[idKey], values),
+            "", editError, () => editDialog.close());
+    }); // End submit handler
+
+    // Delete: DELETE
+    deleteForm.addEventListener("submit", event => {
+        event.preventDefault();
+        if (busy || !deleting) return;
+        mutate(() => repository.deleteActivity(resource, deleting[idKey]),
+            "", deleteError, () => deleteDialog.close());
+    }); // End submit handler
+
+    // Cancel buttons close their dialog.
+    for (const dialog of [editDialog, deleteDialog]) {
+        dialog.querySelector(".close-btn").addEventListener("click", () => dialog.close());
+    }
 
     // Let the ticket page reload the list or change whether new entries are allowed.
     return {
@@ -246,9 +297,6 @@ async function loadTicket() {
     try {
         const ticket = await repository.read(ticketId);
         showTicket(ticket);
-        for (const field of ["title", "description", "priority"]) {
-            ticketForm.elements[field].value = ticket[field];
-        }
         if (statusForm) statusForm.elements.status.value = ticket.status;
         document.querySelector("#ticketContent").hidden = false;
         document.querySelector("#ticketLoading").hidden = true;
@@ -263,12 +311,14 @@ async function loadTicket() {
 const ticketSaveButtons = page.querySelectorAll("#ticketEditForm button, #ticketStatusForm button");
 
 // Use the same save feedback and overview refresh for both ticket forms.
-function bindTicketSave(form, save, success, afterSave) {
+// errorElement is where a failed save is reported (the edit dialog has its own).
+function bindTicketSave(form, save, success, afterSave, errorElement = ticketMessage) {
     form.addEventListener("submit", async event => {
         event.preventDefault();
         const values = formValues(form);
         ticketSaveButtons.forEach(button => { button.disabled = true; });
         showMessage(ticketMessage, "");
+        showMessage(errorElement, "");
         try {
             await save(values);
             afterSave?.(values);
@@ -279,20 +329,33 @@ function bindTicketSave(form, save, success, afterSave) {
                 showMessage(ticketMessage, success);
             } catch {
                 // The write succeeded, but the overview could not be refreshed.
-                showMessage(ticketMessage, `${success} Reload the page to refresh the ticket.`, true);
+                showMessage(ticketMessage, `${success ? `${success} ` : ""}Reload the page to refresh the ticket.`, true);
             }
         } catch (error) {
-            showError(ticketMessage, error);
+            showError(errorElement, error);
         } finally {
             ticketSaveButtons.forEach(button => { button.disabled = false; });
         }
     }); // End submit handler
 } // End function
 
+// Open the edit dialog with the ticket's current values.
+document.querySelector("#openEditBtn").addEventListener("click", () => {
+    if (!currentTicket) return;
+    for (const field of ["title", "description", "priority"]) {
+        ticketForm.elements[field].value = currentTicket[field];
+    }
+    showMessage(editError, "");
+    editDialog.showModal();
+});
+editDialog.querySelector(".close-btn").addEventListener("click", () => editDialog.close());
+
 // Save ticket fields and status through their separate endpoints.
-bindTicketSave(ticketForm, values => repository.update(ticketId, values), "Ticket saved.");
+// A successful edit closes the dialog; a failed one shows the error inside it.
+bindTicketSave(ticketForm, values => repository.update(ticketId, values), "",
+    () => editDialog.close(), editError);
 if (statusForm) {
-    bindTicketSave(statusForm, values => repository.updateStatus(ticketId, values.status), "Status saved.",
+    bindTicketSave(statusForm, values => repository.updateStatus(ticketId, values.status), "",   // no "Status saved" message; the Status field updates
         values => {
             // Update the add-comment form as soon as the status save succeeds.
             comments.setCreationAllowed(!["Resolved", "Closed"].includes(values.status));
