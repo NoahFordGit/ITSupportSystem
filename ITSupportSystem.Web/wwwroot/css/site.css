@@ -118,6 +118,12 @@ html {
   --bs-btn-active-border-color: var(--danger);
 }
 
+#ticketDetails .card {
+    --bs-card-bg: var(--surface);
+    --bs-card-border-color: var(--border);
+    --bs-card-border-radius: var(--radius-lg);
+}
+
 /* space between Edit and Delete when both are shown */
 .edit-btn + .delete-btn{
   margin-left: 6px;
