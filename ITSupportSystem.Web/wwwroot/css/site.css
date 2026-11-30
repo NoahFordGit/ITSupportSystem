@@ -32,7 +32,8 @@ html {
   margin-bottom: 16px;
   padding: 5px 0 5px 0;
   padding-inline: 5vw;
-  
+  margin-bottom: 32px;
+
   --nav-gap: 32px;                              /* the one spacing value */
   --bs-navbar-nav-link-padding-x: 0;            /* remove Bootstrap's link padding */
   --bs-navbar-brand-margin-end: var(--nav-gap); /* space after the brand */
@@ -70,4 +71,97 @@ html {
 
 .nav-user form{
   margin: 0;
+}
+
+
+
+/* Row buttons (Tickets and Admin Users tables).
+   Bootstrap's .btn reads these --bs-btn-* variables for every state,
+   so setting them here restyles normal, hover, active and focus together. */
+.edit-btn,
+.delete-btn{
+  --bs-btn-padding-x: 12px;
+  --bs-btn-padding-y: 4px;
+  --bs-btn-font-size: 13px;
+  --bs-btn-font-weight: 500;
+  --bs-btn-border-radius: var(--radius-sm);
+  --bs-btn-bg: transparent;
+  --bs-btn-focus-box-shadow: 0 0 0 3px var(--focus-ring);
+  transition: color .15s, background-color .15s, border-color .15s;
+}
+
+.edit-btn{
+  --bs-btn-color: var(--text-muted);
+  --bs-btn-border-color: var(--border);
+}
+
+.edit-btn:hover{
+  --bs-btn-hover-color: var(--brand-lighter);
+  --bs-btn-hover-bg: rgba(99, 102, 241, .12);       /* --brand-light at 12% */
+  --bs-btn-hover-border-color: var(--brand-light);
+  --bs-btn-active-color: var(--brand-lighter);
+  --bs-btn-active-bg: rgba(99, 102, 241, .2);
+  --bs-btn-active-border-color: var(--brand-light);
+}
+
+.delete-btn{
+  --bs-btn-color: var(--danger);
+  --bs-btn-border-color: rgba(248, 113, 113, .35);  /* --danger at 35% */
+}
+
+.delete-btn:hover{
+  --bs-btn-hover-color: var(--danger);
+  --bs-btn-hover-bg: rgba(248, 113, 113, .12);
+  --bs-btn-hover-border-color: var(--danger);
+  --bs-btn-active-color: var(--danger);
+  --bs-btn-active-bg: rgba(248, 113, 113, .2);
+  --bs-btn-active-border-color: var(--danger);
+}
+
+/* space between Edit and Delete when both are shown */
+.edit-btn + .delete-btn{
+  margin-left: 6px;
+}
+
+/* Dialogs: shared by the Tickets and Admin Users pages */
+dialog{
+  width: min(480px, 90vw);
+  padding: 24px 28px;
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, .5);
+}
+
+dialog::backdrop{
+  background-color: rgba(15, 23, 42, .7);   /* --background at 70% */
+}
+
+dialog h2{
+  font-weight: 500;
+}
+
+dialog .form-label{
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+dialog .form-control,
+dialog .form-select{
+  background-color: var(--input);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+dialog .form-control:focus,
+dialog .form-select:focus{
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+dialog .alert{
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  font-size: 14px;
 }

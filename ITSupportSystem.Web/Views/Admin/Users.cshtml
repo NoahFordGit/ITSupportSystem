@@ -1,0 +1,95 @@
+@using ITSupportSystem.Core.Constants
+@{
+    ViewData["Title"] = "Admin Panel";
+}
+
+<div id="users"
+    data-api-base="@ViewData["ApiBaseAddress"]"
+    data-api-token="@ViewData["ApiToken"]"
+    data-current-user-id="@User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value">
+
+    <div class="page-header">
+        <h1>Users</h1>
+        <p class="subtitle"><span id="userCount"></span> user accounts.</p>
+    </div>
+
+    <div id="errorAlert" class="alert alert-danger d-none" role="alert"></div>
+
+    <div class="panel">
+        <table id="users-table" class="table table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Created</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td colspan="5" class="text-center text-muted">Loading…</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Edit: PUT api/users/{id} and PUT api/users/{id}/role -->
+<dialog id="editDialog" aria-labelledby="editTitle">
+    <form id="editUserForm">
+        <h2 id="editTitle" class="h4 mb-3">Edit User</h2>
+        <div class="dialog-error alert alert-danger d-none" role="alert"></div>
+        <input type="hidden" name="Id" />
+        <input type="hidden" name="UserName" />
+        <input type="hidden" name="OriginalRole" />
+        <div class="row g-2 mb-2">
+            <div class="col">
+                <label for="editFirstName" class="form-label">First name</label>
+                <input id="editFirstName" name="FirstName" class="form-control" maxlength="100" required />
+            </div>
+            <div class="col">
+                <label for="editLastName" class="form-label">Last name</label>
+                <input id="editLastName" name="LastName" class="form-control" maxlength="100" required />
+            </div>
+        </div>
+        <div class="mb-2">
+            <label for="editEmail" class="form-label">Email</label>
+            <input id="editEmail" name="Email" type="email" class="form-control" maxlength="256" required />
+        </div>
+        <div class="mb-2">
+            <label for="editPhone" class="form-label">Phone</label>
+            <input id="editPhone" name="PhoneNumber" type="tel" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label for="editRole" class="form-label">Role</label>
+            <select id="editRole" name="Role" class="form-select">
+                <option value="@Roles.User">@Roles.User</option>
+                <option value="@Roles.Staff">@Roles.Staff</option>
+                <option value="@Roles.Admin">@Roles.Admin</option>
+            </select>
+        </div>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-secondary close-btn">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Delete: DELETE api/users/{id} -->
+<dialog id="deleteDialog" aria-labelledby="deleteTitle">
+    <form id="deleteUserForm">
+        <h2 id="deleteTitle" class="h4 mb-3">Delete User</h2>
+        <div class="dialog-error alert alert-danger d-none" role="alert"></div>
+        <input type="hidden" name="Id" />
+        <p>Are you sure you want to delete <strong id="deleteUserName"></strong>? This can't be undone.</p>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-secondary close-btn" autofocus>Cancel</button>
+            <button type="submit" class="btn btn-danger">Delete</button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script type="module" src="~/js/Admin/admin-users.js" asp-append-version="true"></script>
+}

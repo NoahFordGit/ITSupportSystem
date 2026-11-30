@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ITSupportSystem.Web.Controllers;
 
+[Authorize]
 public class TicketController : Controller
 {
     
@@ -20,7 +21,6 @@ public class TicketController : Controller
         return View();
     } // End method
 
-    [Authorize]
     public IActionResult Details(int id)
     {
         if (id <= 0)
