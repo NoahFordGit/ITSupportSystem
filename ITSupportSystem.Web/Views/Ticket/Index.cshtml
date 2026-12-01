@@ -7,6 +7,20 @@
     var isAdmin = User.IsInRole("Admin");
     var canSeeAll = isStaff || isAdmin;
     var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+
+    // Accept the dashboard filters only for the roles that use those cards.
+    var filter = Context.Request.Query["filter"].ToString() switch
+    {
+        "assigned" when isStaff => "assigned",
+        "overdue" when isAdmin => "overdue",
+        _ => ""
+    };
+    var heading = filter switch
+    {
+        "assigned" => "Active tickets assigned to you",
+        "overdue" => "Overdue tickets",
+        _ => "Tickets"
+    };
 }
 
 
@@ -16,11 +30,17 @@
         data-details-url="@Url.Action("Details", "Ticket")"
         data-api-token="@User.FindFirst("access_token")?.Value"
         data-can-see-all="@canSeeAll.ToString().ToLower()"
+        data-filter="@filter"
         data-current-user-id="@currentUserId">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1>Tickets</h1>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h1>@heading</h1>
         <button id="openCreateBtn" type="button" class="btn btn-primary">New Ticket</button>
     </div>
+
+    @if (filter != "")
+    {
+        <p><a asp-controller="Ticket" asp-action="Index">View all tickets</a></p>
+    }
 
     <div id="errorAlert" class="alert alert-danger d-none" role="alert"></div>
 
