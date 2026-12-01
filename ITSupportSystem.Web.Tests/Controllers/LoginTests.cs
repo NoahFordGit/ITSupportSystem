@@ -11,14 +11,14 @@ public class LoginTests : WebTestBase
     // ---------- Success ----------
 
     [Fact]
-    public async Task Login_Valid_RedirectsToTickets()
+    public async Task Login_Valid_RedirectsToHome()
     {
         ApiAcceptsLogin();
 
         var response = await PostFormAsync("/Account/Login", LoginForm());
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/Ticket", response.Headers.Location?.OriginalString);
+        Assert.Equal("/", response.Headers.Location?.OriginalString);
     }
 
     [Fact]

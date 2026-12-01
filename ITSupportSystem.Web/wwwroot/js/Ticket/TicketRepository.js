@@ -60,6 +60,11 @@ export class TicketRepository {
                 { method: "PUT", body: JSON.stringify({ status }) });
     } // End method
 
+    // Claim an available ticket for the signed-in staff member.
+    claim(id) {
+        return this.#send(`/api/tickets/${encodeURIComponent(id)}/claim`, { method: "PUT" });
+    } // End method
+
     // Delete method 
     delete(id) {
         return this.#send(`/api/tickets/${encodeURIComponent(id)}`,

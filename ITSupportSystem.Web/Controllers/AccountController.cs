@@ -103,7 +103,7 @@ public class AccountController(IHttpClientFactory httpClientFactory) : Controlle
             }
         );
 
-        return RedirectToAction("Index", "Ticket");
+        return RedirectToAction("Index", "Home");
     }
 
     [HttpPost]

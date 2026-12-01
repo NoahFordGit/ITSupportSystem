@@ -62,6 +62,42 @@ public class PageTests : WebTestBase
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
     }
 
+    // ---------- Home dashboard ----------
+
+    [Theory]
+    [InlineData(Roles.User, "My tickets", "Create ticket", "/Ticket?create=true")]
+    [InlineData(Roles.Staff, "Available tickets", "View my tickets", "/Ticket?filter=assigned")]
+    [InlineData(Roles.Admin, "All tickets", "Review now", "/Ticket?filter=overdue")]
+    public async Task Home_ShowsTheCurrentRolesQueueAndAction(string role, string heading, string action, string url)
+    {
+        await LogInAsAsync(role);
+
+        var html = await Client.GetStringAsync("/");
+
+        Assert.Contains($"data-role=\"{role}\"", html);
+        Assert.Contains($"data-api-token=\"{FakeAccessToken}\"", html);
+        Assert.Contains("data-details-url=\"/Ticket/Details\"", html);
+        Assert.Contains($"aria-label=\"{heading}\"", html);
+        Assert.Contains($"href=\"{url}\">{action}</a>", html);
+        Assert.Contains("/js/Home/home.js", html);
+    }
+
+    [Theory]
+    [InlineData(Roles.Staff, "assigned", "Active tickets assigned to you")]
+    [InlineData(Roles.Admin, "overdue", "Overdue tickets")]
+    [InlineData(Roles.User, "assigned", "Tickets")]
+    [InlineData(Roles.Staff, "overdue", "Tickets")]
+    public async Task TicketList_OnlyAppliesDashboardFiltersForTheMatchingRole(string role, string filter, string heading)
+    {
+        await LogInAsAsync(role);
+
+        var html = await Client.GetStringAsync($"/Ticket?filter={filter}");
+
+        Assert.Contains($"<h1>{heading}</h1>", html);
+        var expectedFilter = heading == "Tickets" ? "" : filter;
+        Assert.Contains($"data-filter=\"{expectedFilter}\"", html);
+    }
+
     [Fact]
     public async Task UnknownPage_Returns404()
     {
@@ -143,9 +179,11 @@ public class PageTests : WebTestBase
     [InlineData("/css/theme.css")]
     [InlineData("/css/auth.css")]
     [InlineData("/js/auth.js")]
+    [InlineData("/js/Home/home.js")]
     [InlineData("/css/site.css")]
     [InlineData("/js/Ticket/ticket.js")]
     [InlineData("/js/Ticket/TicketRepository.js")]
+    [InlineData("/js/Ticket/ticketQueue.js")]
     [InlineData("/js/Admin/admin-users.js")]
     [InlineData("/js/Admin/UserRepository.js")]
     public async Task StaticFile_IsServed(string url)

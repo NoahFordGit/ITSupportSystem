@@ -163,6 +163,9 @@ namespace ITSupportSystem.API.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AssignedToUserId")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -190,6 +193,8 @@ namespace ITSupportSystem.API.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("TicketId");
+
+                    b.HasIndex("AssignedToUserId");
 
                     b.HasIndex("UserId");
 
@@ -364,11 +369,18 @@ namespace ITSupportSystem.API.Migrations
 
             modelBuilder.Entity("ITSupportSystem.Core.Entities.Ticket", b =>
                 {
+                    b.HasOne("ITSupportSystem.Core.Entities.ApplicationUser", "AssignedToUser")
+                        .WithMany()
+                        .HasForeignKey("AssignedToUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ITSupportSystem.Core.Entities.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("AssignedToUser");
 
                     b.Navigation("User");
                 });

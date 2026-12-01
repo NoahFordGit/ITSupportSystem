@@ -54,6 +54,7 @@ public class TicketsControllerTests : ApiTestBase
     {
         { "GET", "/api/tickets" },
         { "PUT", "/api/tickets/1/status" },
+        { "PUT", "/api/tickets/1/claim" },
     };
 
     public static TheoryData<string, string> AdminOnlyEndpoints => new()
@@ -110,6 +111,48 @@ public class TicketsControllerTests : ApiTestBase
         var response = await client.SendAsync(BuildRequest(method, url));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    // ---------- PUT /api/tickets/{id}/claim ----------
+
+    [Fact]
+    public async Task Claim_AssignsTheCallerAndRecordsItOnce()
+    {
+        var (owner, submitter) = await CreateAndLoginAsync("owner", Roles.User);
+        var (staff, assignee) = await CreateAndLoginAsync("staffer", Roles.Staff);
+        var (otherStaff, _) = await CreateAndLoginAsync("otherstaff", Roles.Staff);
+        var ticket = await CreateTicketAsync(owner);
+        var url = $"/api/tickets/{ticket.TicketId}";
+
+        Assert.Null(ticket.AssignedToUserId);
+        Assert.Equal(HttpStatusCode.NoContent, (await staff.PutAsync($"{url}/claim", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await staff.PutAsync($"{url}/claim", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await otherStaff.PutAsync($"{url}/claim", null)).StatusCode);
+
+        var claimed = await owner.GetFromJsonAsync<TicketResponse>(url);
+        Assert.NotNull(claimed);
+        Assert.Equal(submitter.Id, claimed.UserId);
+        Assert.Equal(assignee.Id, claimed.AssignedToUserId);
+        Assert.Equal(Status.New, claimed.Status);
+
+        var logs = await staff.GetFromJsonAsync<List<LogResponse>>($"/api/logs/ticket/{ticket.TicketId}");
+        Assert.NotNull(logs);
+        var claim = Assert.Single(logs, log => log.LogAction == "Ticket claimed");
+        Assert.Equal(assignee.Id, claim.UserId);
+    }
+
+    [Fact]
+    public async Task Claim_ReturnsConflictForClosedTicketsAndNotFoundForMissingTickets()
+    {
+        var (owner, _) = await CreateAndLoginAsync("owner", Roles.User);
+        var (staff, _) = await CreateAndLoginAsync("staffer", Roles.Staff);
+        var ticket = await CreateTicketAsync(owner);
+        var url = $"/api/tickets/{ticket.TicketId}";
+
+        await staff.PutAsJsonAsync($"{url}/status", new UpdateTicketStatusRequest { Status = Status.Closed });
+
+        Assert.Equal(HttpStatusCode.Conflict, (await staff.PutAsync($"{url}/claim", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await staff.PutAsync("/api/tickets/2147483647/claim", null)).StatusCode);
     }
 
     // ---------- POST /api/tickets ----------

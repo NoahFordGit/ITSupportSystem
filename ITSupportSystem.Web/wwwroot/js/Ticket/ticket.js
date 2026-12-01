@@ -1,4 +1,5 @@
 import { TicketRepository } from "./TicketRepository.js";
+import { isAssignedTo, isOverdue, ticketCreatedTimestamp } from "./ticketQueue.js";
 
 // The API's address comes from appsettings.json ("API:BaseUrl"), through the
 // controller and the view's data-api-base attribute.
@@ -9,6 +10,7 @@ const repo = new TicketRepository(app.dataset.apiBase, TOKEN);
 // Role logic
 const CAN_SEE_ALL  = app.dataset.canSeeAll === "true";
 const CURRENT_USER = app.dataset.currentUserId;
+const filter = app.dataset.filter;
 
 // For HTML dialog boxes
 const tbody = document.querySelector("#ticketTable tbody");
@@ -28,11 +30,30 @@ async function loadTickets() {
     try {
         const tickets = CAN_SEE_ALL ? await repo.readAll() : await repo.readMine();
         tbody.innerHTML = "";
-        tickets.forEach(t => addTicketRow(t));
+        const now = Date.now();
+        tickets.filter(ticket => matchesFilter(ticket, now)).forEach(addTicketRow);
+        showEmptyFilter();
     } catch (err) {
         showError(err.message);
     }
 }
+
+// Use the same rules as the home dashboard for its filtered links.
+function matchesFilter(ticket, now) {
+    if (filter === "assigned") return isAssignedTo(ticket, CURRENT_USER);
+    if (filter === "overdue") return isOverdue(ticket, now);
+    return true;
+} // End function
+
+function showEmptyFilter() {
+    if (filter && tbody.rows.length === 0) {
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 5;
+        cell.className = "text-center text-muted";
+        cell.textContent = filter === "assigned" ? "No active tickets are assigned to you." : "No tickets are overdue.";
+    }
+} // End function
 
 // Helper functions
 
@@ -55,10 +76,7 @@ function setPriorityPill(cell, priority) {
 function addTicketRow(t) {
     const row = document.createElement("tr");
     row.dataset.id = t.ticketId;
-    // SQLite can return a UTC timestamp without its timezone suffix.
-    const createdAt = /(?:Z|[+-]\d{2}:\d{2})$/i.test(t.createdAt)
-        ? t.createdAt
-        : `${t.createdAt}Z`;
+    const createdAt = ticketCreatedTimestamp(t);
     row.innerHTML = `
         <td class="ticket-title"></td>
         <td class="ticket-priority"></td>
@@ -118,6 +136,11 @@ document.querySelector("#openCreateBtn").addEventListener("click", () => {
     createDialog.showModal();
 });
 
+// Open the existing form when the user follows Create ticket from Home.
+if (new URLSearchParams(window.location.search).get("create") === "true") {
+    createDialog.showModal();
+} // End if
+
 // Create: POST api/tickets
 createForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -128,7 +151,7 @@ createForm.addEventListener("submit", async (e) => {
             description: fd.get("Description") ?? "",
             priority: fd.get("Priority")
         });
-        addTicketRow(t);
+        if (matchesFilter(t)) addTicketRow(t);
         createDialog.close();
     } catch (err) {
         showError(err.message);
@@ -178,7 +201,12 @@ editForm.addEventListener("submit", async (e) => {
             } // End if
         } // End if
 
-        updateTicketRow(id, Object.fromEntries(formData));
+        if (filter && (formData.get("Status") === "Resolved" || formData.get("Status") === "Closed")) {
+            tbody.querySelector(`tr[data-id="${CSS.escape(String(id))}"]`)?.remove();
+            showEmptyFilter();
+        } else {
+            updateTicketRow(id, Object.fromEntries(formData));
+        } // End if
         editDialog.close();
     } catch (err) {
         showError(err.message);
@@ -206,6 +234,7 @@ deleteForm?.addEventListener("submit", async (e) => {
     try {
         await repo.delete(id);
         tbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`)?.remove();
+        showEmptyFilter();
         deleteDialog.close();
     } catch (err) {
         showError(err.message);

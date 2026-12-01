@@ -59,6 +59,13 @@ namespace ITSupportSystem.API.Controllers;
 ///     </description>
 ///   </item>
 ///   <item>
+///     <term>PUT api/tickets/{id}/claim</term>
+///     <description>
+///     Staff or Admin. Assigns an active, unclaimed ticket to the caller and records the claim.
+///     Returns 204 No Content, 404 if missing, or 409 if the ticket is unavailable.
+///     </description>
+///   </item>
+///   <item>
 ///     <term>DELETE api/tickets/{id}</term>
 ///     <description>
 ///     Admin only. Deletes a ticket. Its comments and logs are deleted with it (cascade delete).
@@ -169,6 +176,19 @@ public class TicketsController(ITicketRepository repository) : ControllerBase
             ? NoContent()
             : NotFound();
     }
+
+    [HttpPut("{id}/claim")]
+    [Authorize(Policy = Policies.RequireStaffOrAdmin)]
+    public async Task<IActionResult> Claim(int id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null) return Unauthorized();
+
+        if (await _repo.ClaimAsync(id, userId)) return NoContent();
+
+        // Check existence after the claim attempt because the ticket may have been removed.
+        return await _repo.ReadAsync(id) is null ? NotFound() : Conflict();
+    } // End method
 
     [HttpDelete("{id}")]
     [Authorize(Policy = Policies.RequireAdmin)]

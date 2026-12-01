@@ -281,3 +281,189 @@ dialog .alert{
 #privacy ul{
   padding-left: 1.2rem;
 }
+
+/* Home dashboard: the ticket preview and action sit side by side on wider screens. */
+#home{
+  max-width: 62rem;
+  margin: 0 auto;
+}
+
+.home-title{
+  margin-bottom: 1.25rem;
+  font-size: clamp(1.65rem, 4vw, 2.25rem);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.home-grid{
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.home-card{
+  min-height: 14rem;
+  padding: 1.125rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.home-queue-title{
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0;
+  padding-bottom: .65rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.home-queue-icon{
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--brand-lighter);
+}
+
+.home-queue-message{
+  margin: .75rem 0 0;
+  color: var(--text-muted);
+  font-size: .875rem;
+}
+
+.home-ticket-list{
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.home-ticket-row{
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.65rem;
+  padding: .4rem 0;
+  font-size: .875rem;
+}
+
+.home-ticket-row + .home-ticket-row{
+  border-top: 1px solid var(--border);
+}
+
+.home-ticket-link{
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.home-ticket-link:hover{
+  color: var(--brand-lighter);
+  text-decoration: underline;
+}
+
+.home-ticket-id{
+  color: var(--brand-lighter);
+  font: .75rem var(--font-mono);
+}
+
+.home-ticket-title{
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ticket table pills normally offset their left edge. The dashboard uses a row gap. */
+.home-ticket-row .pill{
+  margin-left: 0;
+  padding: 1px 8px;
+  font-size: .75rem;
+}
+
+.home-ticket-status                              { --pill: var(--brand-lighter); }
+.home-ticket-status.status-inprogress,
+.home-ticket-status.status-pending               { --pill: #fbbf24; }
+.home-ticket-status.status-resolved              { --pill: var(--success); }
+.home-ticket-status.status-closed                { --pill: var(--text-muted); }
+.home-ticket-status.status-unassigned,
+.home-ticket-row .priority-high                  { --pill: var(--danger); }
+.home-ticket-row .priority-medium                { --pill: #fbbf24; }
+
+.home-claim-btn{
+  --bs-btn-color: var(--text);
+  --bs-btn-border-color: var(--text-muted);
+  --bs-btn-hover-color: var(--text);
+  --bs-btn-hover-bg: var(--border);
+  --bs-btn-hover-border-color: var(--text-muted);
+}
+
+/* The action card uses the same spacing for a headline or a ticket count. */
+.home-action{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  text-align: center;
+}
+
+.home-action-icon{
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: .125rem;
+  border-radius: var(--radius-lg);
+  color: var(--brand-lighter);
+  background: rgba(99, 102, 241, .2); /* --brand-light at 20% */
+}
+
+.home-action-icon svg{
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.home-action-overdue .home-action-icon{
+  color: var(--danger);
+  background: rgba(248, 113, 113, .15); /* --danger at 15% */
+}
+
+.home-action-overdue .home-ticket-count{
+  color: var(--danger);
+}
+
+.home-ticket-count{
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.home-action-title{
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.home-count-label,
+.home-action-description{
+  margin: 0;
+  color: var(--text-muted);
+  font-size: .875rem;
+}
+
+.home-action .btn{
+  margin-top: .25rem;
+  padding-inline: 1rem;
+  font-size: .875rem;
+}
+
+@media (max-width: 767.98px){
+  .home-grid{
+    grid-template-columns: 1fr;
+  }
+}

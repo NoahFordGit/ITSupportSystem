@@ -72,4 +72,8 @@ public class Ticket
     [Required]
     public string UserId { get; set; } = string.Empty;
     public ApplicationUser? User { get; set; }
+
+    // Staff member working on the ticket. UserId still belongs to the submitter.
+    public string? AssignedToUserId { get; set; }
+    public ApplicationUser? AssignedToUser { get; set; }
 } // End class
