@@ -94,6 +94,36 @@ public class TicketRepository(ApplicationDbContext context) : ITicketRepository
         return true;
     } // End method
 
+    // Claim and log the ticket together. The conditional update prevents two staff members from claiming it.
+    public async Task<bool> ClaimAsync(int ticketId, string userId)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        var claimedOn = DateTime.UtcNow;
+        var updated = await _context.Tickets
+            .Where(ticket => ticket.TicketId == ticketId && ticket.AssignedToUserId == null
+                && ticket.Status != Status.Resolved && ticket.Status != Status.Closed)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(ticket => ticket.AssignedToUserId, userId)
+                .SetProperty(ticket => ticket.UpdatedAt, claimedOn));
+
+        // A retry from the assignee succeeds without adding another history entry.
+        if (updated == 0)
+            return await _context.Tickets.AnyAsync(ticket => ticket.TicketId == ticketId
+                && ticket.AssignedToUserId == userId);
+
+        _context.Logs.Add(new Log
+        {
+            TicketId = ticketId,
+            UserId = userId,
+            LoggedOn = claimedOn,
+            LogAction = "Ticket claimed",
+            Description = "Ticket assigned to the staff member who claimed it."
+        });
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return true;
+    } // End method
+
     // Delete ticket method
     public async Task<bool> DeleteAsync(Ticket ticket)
     {

@@ -13,6 +13,9 @@ public record TicketResponse
     public DateTime UpdatedAt { get; set; }
     public string UserId { get; set; } = string.Empty;
 
+    // Null until a staff member claims the ticket.
+    public string? AssignedToUserId { get; set; }
+
     public static TicketResponse FromTicket(Ticket ticket) => new()
     {
         TicketId = ticket.TicketId,
@@ -22,6 +25,7 @@ public record TicketResponse
         Status = ticket.Status,
         CreatedAt = ticket.CreatedAt,
         UpdatedAt = ticket.UpdatedAt,
-        UserId = ticket.UserId
+        UserId = ticket.UserId,
+        AssignedToUserId = ticket.AssignedToUserId
     };
 }
